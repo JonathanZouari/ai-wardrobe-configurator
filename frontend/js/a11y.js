@@ -7,7 +7,9 @@ export const SCALE_MAX = 160;
 export const SCALE_STEP = 10;
 
 export const TOGGLES = [
-  { key: 'contrast', label: 'High contrast' },
+  // 'contrast' keeps its storage key from when it was the only (dark) contrast mode.
+  { key: 'contrast', label: 'Dark contrast' },
+  { key: 'light', label: 'Light contrast' },
   { key: 'grayscale', label: 'Grayscale' },
   { key: 'links', label: 'Highlight links' },
   { key: 'font', label: 'Readable font' },
@@ -15,6 +17,9 @@ export const TOGGLES = [
   { key: 'motion', label: 'Stop animations' },
   { key: 'cursor', label: 'Large cursor' },
 ];
+
+// Two colour schemes cannot both apply: turning one on turns the other off.
+export const EXCLUSIVE = { contrast: 'light', light: 'contrast' };
 
 export function defaultSettings() {
   const s = { scale: SCALE_MIN };
@@ -42,6 +47,7 @@ export function parseSettings(raw) {
   if (!data || typeof data !== 'object') return s;
   s.scale = clampScale(data.scale ?? SCALE_MIN);
   for (const t of TOGGLES) s[t.key] = data[t.key] === true;
+  if (s.contrast && s.light) s.light = false;
   return s;
 }
 
@@ -132,6 +138,7 @@ function buildMenu(settings) {
     const b = el('button', { type: 'button', class: 'a11y-btn a11y-toggle', 'aria-pressed': 'false' }, t.label);
     b.addEventListener('click', () => {
       settings[t.key] = !settings[t.key];
+      if (settings[t.key] && EXCLUSIVE[t.key]) settings[EXCLUSIVE[t.key]] = false;
       update(`${t.label} ${settings[t.key] ? 'on' : 'off'}`);
     });
     toggleButtons[t.key] = b;

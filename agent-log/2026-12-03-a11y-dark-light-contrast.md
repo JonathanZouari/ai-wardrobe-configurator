@@ -5,7 +5,7 @@ The owner wants the accessibility menu version with the screen background option
 `feature/accessibility`, commit 8e844d6, in a different menu: `a11y-menu.js`). Port it to the menu that
 is already on `dev` (`a11y.js`, PR #5) instead of merging the two menus.
 
-## Done (branch `feature/a11y-dark-grayscale` from local `dev` f91fbe9, worktree `../wardrobe-a11y-colors`)
+## Done (branch `feature/a11y-dark-grayscale`, rebased onto `origin/dev` dc772b4 before the PR)
 - dev already had dark high contrast (labelled "High contrast") and Grayscale. Added **Light contrast**
   (white background, black text, links #0000cc). The existing option is now labelled **Dark contrast**,
   and its storage key stays `contrast` so saved settings keep working.
@@ -28,7 +28,17 @@ is already on `dev` (`a11y.js`, PR #5) instead of merging the two menus.
 - Kept dev's menu (PR #5) and did not merge `feature/accessibility`'s second menu, to avoid two menus
   and conflicts.
 
+- After the rebase onto origin/dev (PRs #15, #17): node 9 passed, pytest 93 passed / 5 skipped, and the
+  browser check was repeated with the same result.
+- Security review: the change is static CSS, constant labels rendered with textContent, and
+  `parseSettings` still accepts only known keys with strict booleans. No findings.
+- Pushed to `fork`, PR into `JonathanZouari/ai-wardrobe-configurator` `dev` (owner's choice).
+
+## Also decided
+- `feature/backend-supabase` (this session's own Supabase wiring, commit 63d0091) is not pushed. It
+  conflicts with and duplicates origin PR #15, which already saves drafts and requests in Supabase. It is
+  kept locally only.
+
 ## Open
-- Security review (CLAUDE.md step 3), push and PR not done yet. Waiting for the owner's choice of remote.
 - In light contrast the assistant input placeholder is pale grey (pre-existing placeholder colour).
 - `feature/accessibility` (with its own menu) is now superseded for this feature.

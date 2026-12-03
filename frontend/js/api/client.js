@@ -8,32 +8,40 @@ async function request(path, options = {}) {
   });
   const body = await response.json().catch(() => null);
   if (!response.ok || !body?.success) {
-    throw new Error(body?.error ?? `Request failed (${response.status})`);
+    const error = new Error(body?.error ?? `Request failed (${response.status})`);
+    error.status = response.status;
+    throw error;
   }
   return body.data;
 }
 
 export const apiGet = (path) => request(path);
 
-export const apiPost = (path, payload) => request(path, {
+export const apiPost = (path, payload, headers = {}) => request(path, {
   method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
+  headers: { 'Content-Type': 'application/json', ...headers },
   body: JSON.stringify(payload),
 });
 
 export const getHealth = () => apiGet('/api/health');
 
-export const createDesign = (wardrobeType, dimensions, materialSelections, template) => apiPost('/api/designs', {
-  wardrobe_type: wardrobeType,
-  dimensions_mm: dimensions,
-  material_selections: materialSelections,
-  template,
-});
-
 export const getCatalog = () => apiGet('/api/catalog');
-
-export const applyOperations = (design, operations) => apiPost('/api/designs/operations', { design, operations });
 
 export const proposeChanges = (design, conversation) => apiPost('/api/agent/proposals', { design, conversation });
 
 export const startVoiceSession = (sdp) => apiPost('/api/voice/session', { sdp });
+
+// Server-side customer drafts. The token is the only key to a draft; it never goes in a URL.
+const draftHeader = (token) => ({ 'X-Draft-Token': token });
+
+export const createServerDraft = (wardrobeType, dimensions, template) => apiPost('/api/drafts', {
+  wardrobe_type: wardrobeType,
+  dimensions_mm: dimensions,
+  template,
+});
+
+export const getServerDraft = (token) => request('/api/drafts/current', { headers: draftHeader(token) });
+
+export const applyServerDraftOperations = (token, operations) => apiPost('/api/drafts/current/operations', { operations }, draftHeader(token));
+
+export const restoreServerDraft = (token, design) => apiPost('/api/drafts/current/restore', { design }, draftHeader(token));

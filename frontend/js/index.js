@@ -1,6 +1,6 @@
 // Start page: wardrobe type, overall size and starting method. Launching creates the draft
 // design (or resizes the existing one) and opens the configurator.
-import { applyDraftOperations, clearDraft, createDraft, loadDraft } from './state/draft.js';
+import { applyDraftOperations, clearDraft, createDraft, fetchDraft } from './state/draft.js';
 
 // Example limits, mirrored from the backend catalog to tidy the inputs; the backend re-checks them.
 const LIMITS = {
@@ -43,7 +43,7 @@ async function start(event) {
   const dimensions = readDimensions();
   problem.textContent = '';
   try {
-    if (loadDraft()) {
+    if (await fetchDraft()) {
       await applyDraftOperations([
         { op: 'set_wardrobe_type', wardrobe_type: type },
         { op: 'set_dimensions', dimensions_mm: dimensions },
@@ -58,8 +58,9 @@ async function start(event) {
 }
 
 if (new URLSearchParams(location.search).has('new')) clearDraft();
-const existing = loadDraft();
-if (existing) showExistingDraft(existing);
+fetchDraft().then((existing) => { if (existing) showExistingDraft(existing); }).catch(() => {
+  problem.textContent = 'Could not load your saved design. You can start a new one.';
+});
 
 document.querySelectorAll('button[data-field]').forEach((btn) => {
   btn.addEventListener('click', () => {

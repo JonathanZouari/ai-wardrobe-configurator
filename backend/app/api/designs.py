@@ -8,8 +8,8 @@ from app.schemas.response import ApiResponse
 
 router = APIRouter()
 
-# shortcut: stateless. The client holds the draft and sends it back with each batch of
-# operations; add server-side sessions, revision checks and persistence with the database.
+# Stateless helpers: the client sends the whole design. The customer editor uses the persisted
+# drafts in app/api/drafts.py instead.
 
 
 @router.get("/catalog", response_model=ApiResponse[dict])

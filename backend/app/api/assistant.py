@@ -33,7 +33,7 @@ def _guard(request: Request) -> None:
 
 @router.post("/agent/proposals", response_model=ApiResponse[Proposal])
 def create_proposal(body: ProposalRequest, request: Request) -> ApiResponse[Proposal]:
-    """Non-mutating: returns a validated proposal. Applying it goes through /designs/operations."""
+    """Non-mutating: returns a validated proposal. Applying it goes through /drafts/current/operations."""
     _guard(request)
     try:
         proposal = propose(request.app.state.agent_model, body.design, body.conversation)

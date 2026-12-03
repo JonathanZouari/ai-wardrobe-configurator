@@ -15,7 +15,7 @@ Design-to-quotation web app for a carpentry business. See [PRD.md](PRD.md) for t
 - `dev`: development work, will deploy to the Railway Development environment
 - `main`: production, will deploy to the Railway Production environment
 
-Railway and Supabase are not connected yet.
+Railway is not connected yet. The backend stores customer drafts in Supabase when `SUPABASE_URL` and `SUPABASE_SECRET_KEY` are set in `backend/.env` (see `.env.example`); without them drafts are kept in memory.
 
 ## Run locally
 

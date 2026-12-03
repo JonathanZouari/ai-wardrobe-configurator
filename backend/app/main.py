@@ -1,3 +1,5 @@
+import logging
+
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -7,14 +9,15 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.ai.agent import AgentModel
 from app.ai.openai_provider import OpenAIAgentModel
-from app.api import assistant, designs, health
+from app.api import assistant, designs, drafts, health
 from app.core.config import Settings, get_settings
 from app.core.rate_limit import RateLimiter
+from app.db.drafts import DraftStore, MemoryDraftStore, SupabaseDraftStore
 from app.schemas.response import ApiResponse
 
 
 def create_app(settings: Settings | None = None, agent_model: AgentModel | None = None,
-               http_client: httpx.Client | None = None) -> FastAPI:
+               http_client: httpx.Client | None = None, draft_store: DraftStore | None = None) -> FastAPI:
     settings = settings or get_settings()
     app = FastAPI(title="AI Wardrobe Configurator API")
     app.state.settings = settings
@@ -24,12 +27,20 @@ def create_app(settings: Settings | None = None, agent_model: AgentModel | None 
     if agent_model is None and settings.openai_api_key:
         agent_model = OpenAIAgentModel(app.state.http, settings.openai_api_key, settings.agent_model)
     app.state.agent_model = agent_model if settings.openai_api_key else None
+    app.state.draft_limiter = RateLimiter(settings.draft_creations_per_minute)
+    if draft_store is None:
+        if settings.supabase_url and settings.supabase_secret_key:
+            draft_store = SupabaseDraftStore(app.state.http, settings.supabase_url, settings.supabase_secret_key)
+        else:
+            logging.getLogger(__name__).warning("Supabase is not configured: drafts are kept in memory only")
+            draft_store = MemoryDraftStore()
+    app.state.draft_store = draft_store
 
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
         allow_methods=["GET", "POST", "PATCH"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", "X-Draft-Token"],
     )
 
     @app.exception_handler(StarletteHTTPException)
@@ -52,6 +63,7 @@ def create_app(settings: Settings | None = None, agent_model: AgentModel | None 
 
     app.include_router(health.router, prefix="/api")
     app.include_router(designs.router, prefix="/api")
+    app.include_router(drafts.router, prefix="/api")
     app.include_router(assistant.router, prefix="/api")
     return app
 

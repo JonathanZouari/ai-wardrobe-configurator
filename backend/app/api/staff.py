@@ -10,9 +10,13 @@ from datetime import datetime
 from typing import Annotated
 
 import httpx
+from urllib.parse import urlencode
+
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
+from app.domain.permissions import can
 from app.repositories.staff import StaffProfile, StaffStore
 from app.schemas.response import ApiResponse
 
@@ -20,6 +24,7 @@ router = APIRouter(prefix="/staff")
 
 SIGN_IN_FAILED = "Email or password is incorrect"
 NOT_STAFF = "This account has no staff access"
+NO_PERMISSION = "You do not have permission to do this"
 
 
 class SignInRequest(BaseModel):
@@ -35,6 +40,8 @@ class Session(BaseModel):
 
 class Me(BaseModel):
     display_name: str
+    role: str
+    permissions: list[str]
 
 
 class RequestRow(BaseModel):
@@ -71,8 +78,15 @@ def _profile_for_token(request: Request, token: str) -> StaffProfile:
     response = _auth_call(request, "GET", "user", headers={"Authorization": f"Bearer {token}"})
     if response.status_code != 200:
         raise HTTPException(status_code=401, detail="Please sign in again")
+    user = response.json()
     store: StaffStore = request.app.state.staff_store
-    profile = store.active_profile(response.json()["id"])
+    profile = store.active_profile(user["id"])
+    if profile is None and user.get("email") and user.get("email_confirmed_at"):
+        # An invited person signing in for the first time. The name is for display only;
+        # user_metadata is user-editable, so it never decides access.
+        meta = user.get("user_metadata") or {}
+        name = str(meta.get("full_name") or meta.get("name") or user["email"].split("@")[0]).strip() or "Staff"
+        profile = store.claim_invite(user["id"], user["email"], name)
     if profile is None:
         raise HTTPException(status_code=403, detail=NOT_STAFF)
     return profile
@@ -90,6 +104,24 @@ def current_staff(request: Request, token: Annotated[str, Depends(_bearer)]) -> 
 
 
 Staff = Annotated[StaffProfile, Depends(current_staff)]
+
+
+def require(key: str):
+    """Dependency factory: the signed-in person, if their role has the permission `key`."""
+    def check(staff: Staff) -> StaffProfile:
+        if not can(staff.permissions, key):
+            raise HTTPException(status_code=403, detail=NO_PERMISSION)
+        return staff
+    return check
+
+
+@router.get("/google/start")
+def google_start(request: Request) -> RedirectResponse:
+    """Sends the browser to Supabase Auth's Google sign-in, which returns to the admin callback page."""
+    url, _ = _auth_url(request, "authorize")
+    origin = request.app.state.settings.cors_origin_list[0].rstrip("/")
+    query = urlencode({"provider": "google", "redirect_to": f"{origin}/admin/callback.html"})
+    return RedirectResponse(f"{url}?{query}", status_code=307)
 
 
 @router.post("/sign-in", response_model=ApiResponse[Session])
@@ -116,7 +148,8 @@ def sign_out(request: Request, token: Annotated[str, Depends(_bearer)]) -> ApiRe
 
 @router.get("/me", response_model=ApiResponse[Me])
 def me(staff: Staff) -> ApiResponse[Me]:
-    return ApiResponse(success=True, data=Me(display_name=staff.display_name))
+    return ApiResponse(success=True, data=Me(display_name=staff.display_name, role=staff.role_key,
+                                             permissions=sorted(staff.permissions)))
 
 
 @router.get("/requests", response_model=ApiResponse[list[RequestRow]])

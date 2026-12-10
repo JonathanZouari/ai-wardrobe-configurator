@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&amp;family=Manrope:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+<title>See it at home | Atelier Joinery Studio</title><link href="css/styles.css" rel="stylesheet"/><link href="css/a11y.css" rel="stylesheet"/><link href="css/apartment.css" rel="stylesheet"/></head><body class="bg-surface font-body text-on-surface antialiased"><header class="fixed top-0 w-full z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(58,48,42,0.04)]"><div class="h-20 w-full px-6 lg:px-12 flex items-center justify-between gap-6"><a class="flex flex-col min-w-max" href="index.html"><span class="font-headline font-semibold text-lg lg:text-xl text-on-surface tracking-wide leading-none">Atelier Joinery Studio</span><span class="text-[11px] font-label uppercase tracking-widest text-on-surface-variant font-medium mt-0.5">Bespoke Wardrobe Configurator</span></a><nav class="hidden md:flex items-center gap-1.5 p-1 bg-surface-container-low rounded-xl"><a class="px-3.5 py-1.5 text-xs font-label text-on-surface-variant hover:text-on-surface transition-colors rounded-lg flex items-center gap-1.5" href="index.html">1. Start</a><a class="px-3.5 py-1.5 text-xs font-label text-on-surface-variant hover:text-on-surface transition-colors rounded-lg flex items-center gap-1.5" href="configurator.html">2. 3D configurator</a><a class="px-3.5 py-1.5 text-xs font-label text-on-surface-variant hover:text-on-surface transition-colors rounded-lg flex items-center gap-1.5" href="interior.html">3. Interior layout</a><a class="px-3.5 py-1.5 text-xs font-label text-on-surface-variant hover:text-on-surface transition-colors rounded-lg flex items-center gap-1.5" href="review.html">4. Review &amp; request</a></nav><div class="flex items-center gap-2.5"><a class="px-4 py-2 text-xs font-label font-medium bg-primary text-on-primary hover:bg-primary/90 transition-colors rounded-lg shadow-sm" href="review.html">Request quotation</a></div></div></header>
+<main id="main" class="apt">
+  <div class="apt-stage" id="apt-stage" aria-label="3D tour of a typical three-room apartment with your wardrobe in the master bedroom" role="img"></div>
+
+  <div class="apt-intro">
+    <h1>See it at home</h1>
+    <p>A typical three-room apartment. Your wardrobe stands on the long wall of the master bedroom, at its real size.</p>
+  </div>
+
+  <div class="apt-notice" id="apt-notice" role="alert" hidden></div>
+
+  <div class="apt-panel">
+    <div class="apt-stops" role="group" aria-label="Tour stops" id="apt-stops"></div>
+    <div class="apt-tools">
+      <button type="button" class="apt-btn" id="apt-left" aria-label="Look left">&#8592;</button>
+      <button type="button" class="apt-btn" id="apt-right" aria-label="Look right">&#8594;</button>
+      <button type="button" class="apt-btn" id="apt-doors" aria-pressed="false">Open doors</button>
+      <a class="apt-btn apt-primary" href="review.html">Continue to review</a>
+    </div>
+    <p class="apt-status" id="apt-status" role="status"></p>
+  </div>
+</main>
+<footer class="w-full bg-surface-container-low py-10"><div class="max-w-7xl mx-auto px-6 lg:px-12 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-label text-on-surface-variant"><div>© Atelier Joinery Studio</div><a class="hover:text-on-surface transition-colors" href="accessibility.html">Accessibility statement</a><a class="hover:text-on-surface transition-colors" href="staff/sign-in.html">Staff sign in</a></div></footer><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script><script type="module" src="js/apartment.js"></script><script type="module" src="js/a11y.js"></script></body></html>

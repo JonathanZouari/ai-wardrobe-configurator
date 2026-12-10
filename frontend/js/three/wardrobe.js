@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 
 import { motionOf, toSceneBox } from './geometry.js';
+import { worldUV } from './uv.js';
 
 const HANDLE = { width: 0.012, height: 0.32, depth: 0.025, inset: 0.03 };
 
@@ -14,9 +15,10 @@ function materialFor(component, materials) {
 
 function meshFor(component, box, material) {
   const [w, h, d] = box.size;
-  const mesh = component.type === 'rail'
-    ? new THREE.Mesh(new THREE.CylinderGeometry(h / 2, h / 2, w, 16).rotateZ(Math.PI / 2), material)
-    : new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  const geometry = component.type === 'rail'
+    ? new THREE.CylinderGeometry(h / 2, h / 2, w, 16).rotateZ(Math.PI / 2)
+    : new THREE.BoxGeometry(w, h, d);
+  const mesh = new THREE.Mesh(worldUV(geometry), material);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.userData.componentId = component.id;

@@ -1,6 +1,7 @@
 // One request: customer, design, status, assignee, draft price, notes and history.
 // Every value from the API goes in as text. Controls without permission stay disabled; the server decides.
 import { actionLabel, contactText, dateText, money, STATUSES, statusLabel } from './format.js';
+import { wireDeletePersonal } from './delete-personal.js';
 import { showPreview } from './preview.js';
 import { api, can, el, flash, requireSession } from './session.js';
 
@@ -34,10 +35,11 @@ function renderCustomer() {
   $('customer').replaceChildren(el('dl', { class: 'adm-dl' },
     el('dt', {}, 'Name'), el('dd', {}, r.customer_name),
     el('dt', {}, 'Contact'), el('dd', {}, contactText(r)),
-    el('dt', {}, 'Customer note'), el('dd', { class: 'adm-note' }, r.customer_notes || (shown ? '—' : 'Visible to the assigned person')),
+    el('dt', {}, 'Customer note'), el('dd', { class: 'adm-note' }, r.customer_notes || (shown || r.personal_deleted ? '—' : 'Visible to the assigned person')),
     el('dt', {}, 'Submitted'), el('dd', {}, dateText(r.submitted_at))));
   $('customer-link').hidden = !shown;
   $('customer-link').href = `customer.html?ref=${encodeURIComponent(r.reference)}`;
+  $('delete').hidden = r.personal_deleted || !can(me, 'customers.delete_personal');
 }
 
 function renderDesign() {
@@ -151,6 +153,8 @@ $('note-form').addEventListener('submit', async (event) => {
   } catch (error) { conflict(error); }
   return undefined;
 });
+
+wireDeletePersonal(ref, refresh);
 
 (async () => {
   me = await requireSession('index.html');

@@ -149,3 +149,51 @@ def test_audit_filter_and_paging(db, monkeypatch):
     rows, total = store.list_audit("user.invite", 1)
     assert total >= 3 and len(rows) == 2 and all(r.action == "user.invite" for r in rows)
     assert rows[0].target_id != rows[1].target_id
+
+
+@needs_db
+def test_role_edit_cannot_remove_the_last_way_to_manage_people(db):
+    _, store, owner = db
+    everything = ["requests.view_all_contacts", "requests.assign", "requests.change_status", "requests.price",
+                  "customers.delete_personal", "users.manage", "audit.view"]
+    store.set_role_permissions("manager", frozenset(everything), owner)
+    store.set_person(owner, "manager", None, owner)  # allowed: managers can manage people now
+    with pytest.raises(Conflict, match="At least one active owner is required"):
+        store.set_role_permissions("manager", frozenset(everything) - {"users.manage"}, owner)
+
+
+@needs_db
+def test_audit_log_cannot_be_truncated(db):
+    conn, _, _ = db
+    with pytest.raises(psycopg.errors.RaiseException):
+        conn.execute("truncate public.audit_log")
+
+
+@needs_db
+def test_existing_people_get_their_email_and_cannot_be_invited_again(db):
+    conn, store, owner = db
+    (email,) = conn.execute("select email from public.staff_profiles where id = %s", (owner,)).fetchone()
+    assert email
+    with pytest.raises(ValueError, match="already has an account"):
+        store.invite(email.upper(), "staff", owner)
+
+
+@needs_db
+def test_revoked_invite_is_closed_and_audited(db):
+    conn, store, owner = db
+    invite = store.invite("revoke.me@example.com", "staff", owner)
+    assert store.revoke_invite(invite.id, owner) is True
+    assert store.revoke_invite(invite.id, owner) is False
+    _, invites = store.list_people()
+    assert invite.id not in [i.id for i in invites]
+    (detail,) = conn.execute("""select detail from public.audit_log where action = 'user.invite' and target_id = %s
+                                order by id desc limit 1""", (invite.id,)).fetchone()
+    assert detail == {"email": "revoke.me@example.com", "revoked": True}
+
+
+def test_revoke_invite_needs_users_manage(monkeypatch):
+    store = FakePeopleStore()
+    store.revoke_invite = lambda invite_id, staff_id: True
+    path = "/api/staff/invites/7d6c1e1e-0000-4000-8000-000000000001/revoke"
+    assert client_for(store).post(path, headers=as_manager(monkeypatch)).status_code == 403
+    assert client_for(store).post(path, headers=as_owner(monkeypatch)).status_code == 200

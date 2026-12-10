@@ -163,8 +163,9 @@ class PeopleMixin:
     def invite(self, email: str, role_key: str, staff_id: str) -> Invite:
         email = email.strip().lower()
         with self._connect() as conn, conn.transaction():
-            if conn.execute("select 1 from public.staff_profiles where lower(email) = %s", (email,)).fetchone():
-                raise ValueError("This person already has access")
+            existing = conn.execute("select is_active from public.staff_profiles where lower(email) = %s", (email,)).fetchone()
+            if existing:
+                raise ValueError("This person already has an account" + ("" if existing[0] else ". Reactivate them instead"))
             if conn.execute("""select 1 from public.staff_invites where email = %s
                                and used_at is null and revoked_at is null""", (email,)).fetchone():
                 raise ValueError("An invite is already open for this email")
@@ -176,6 +177,16 @@ class PeopleMixin:
                    returning id::text, created_at""", (email, role[0], staff_id)).fetchone()
             audit(conn, staff_id, "user.invite", "invite", invite_id, {"email": email, "role": role_key})
         return Invite(invite_id, email, role_key, created)
+
+    def revoke_invite(self, invite_id: str, staff_id: str) -> bool:
+        """Withdraws an open invite. Returns False when it was already used or withdrawn."""
+        with self._connect() as conn, conn.transaction():
+            row = conn.execute(
+                """update public.staff_invites set revoked_at = now()
+                   where id = %s and used_at is null and revoked_at is null returning email""", (invite_id,)).fetchone()
+            if row:
+                audit(conn, staff_id, "user.invite", "invite", invite_id, {"email": row[0], "revoked": True})
+        return row is not None
 
     def set_person(self, user_id: str, role_key: str | None, active: bool | None, staff_id: str) -> Person:
         with self._connect() as conn, conn.transaction():
@@ -219,6 +230,15 @@ class PeopleMixin:
             if found is None:
                 raise LookupError(role_key)
             before, after = sorted(found[0]), sorted(permissions)
+            if "users.manage" in before and "users.manage" not in after:
+                # Same rule as set_person: someone active must still be able to manage people.
+                (left,) = conn.execute(
+                    """select count(*) from (select 1 from public.staff_profiles p
+                       join public.staff_roles r on r.id = p.role_id
+                       where p.is_active and r.key <> %s and 'users.manage' = any (r.permissions)
+                       for update of p) still""", (role_key,)).fetchone()
+                if left == 0:
+                    raise Conflict(LAST_OWNER)
             if before != after:
                 conn.execute("update public.staff_roles set permissions = %s where key = %s", (after, role_key))
                 audit(conn, staff_id, "role.permissions_change", "role", role_key,

@@ -66,6 +66,8 @@ def _profile_for_token(request: Request, token: str) -> StaffProfile:
     user = response.json()
     store: StaffStore = request.app.state.staff_store
     profile = store.active_profile(user["id"])
+    if profile is not None:
+        store.touch_sign_in(profile.id, user.get("email"))
     if profile is None and user.get("email") and user.get("email_confirmed_at"):
         # An invited person signing in for the first time. The name is for display only;
         # user_metadata is user-editable, so it never decides access.

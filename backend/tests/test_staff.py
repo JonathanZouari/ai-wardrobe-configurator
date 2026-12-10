@@ -30,10 +30,14 @@ def profile(user_id, name, role, email=None):
 class FakeStore:
     def __init__(self):
         self.profiles = {STAFF_ID: profile(STAFF_ID, "Test staff", "staff", "staff@example.com")}
-        self.invites = {" Dana@Example.com ".strip().lower(): "staff"}  # stored normalised, as the database requires
+        self.invites = {" Dana@Example.com ".strip().lower(): "staff"}
+        self.touched = []  # stored normalised, as the database requires
 
     def active_profile(self, user_id):
         return self.profiles.get(user_id)
+
+    def touch_sign_in(self, user_id, email):
+        self.touched.append((user_id, email))
 
     def claim_invite(self, user_id, email, display_name):
         role = self.invites.pop(email.strip().lower(), None)
@@ -168,3 +172,10 @@ def test_store_reads_profiles_from_the_database():
         store = StaffStore(connect)
         assert store.active_profile("00000000-0000-0000-0000-000000000000") is None
         conn.rollback()
+
+
+def test_signing_in_records_last_sign_in():
+    store = FakeStore()
+    http = httpx.Client(transport=httpx.MockTransport(fake_auth))
+    TestClient(create_app(CONFIGURED, http_client=http, staff_store=store)).get("/api/staff/me", headers=bearer("token-staff"))
+    assert store.touched == [(STAFF_ID, "staff@example.com")]

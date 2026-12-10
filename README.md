@@ -88,8 +88,10 @@ The admin panel is `frontend/admin/` (open `http://localhost:5500/admin/sign-in.
   `owner` role.
 - **Google sign-in:** create a Google Cloud OAuth client, enable the Google provider in Supabase
   (Authentication > Providers), and add `http://localhost:5500/admin/callback.html` (and the production
-  URL) to the redirect allow-list. Supabase must be allowed to create the Google user on first sign-in;
-  the API still refuses anyone without an invite.
+  URL) to the redirect allow-list. `supabase/config.toml` sets this up: sign-up is on so Google can
+  create the user on first sign-in, email self sign-up is off, and the API still refuses anyone without
+  an invite. Set `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`
+  before `supabase config push`.
 - **Password sign-in** stays as a backup.
 - **Roles and permissions** live in `public.staff_roles`; the allowed keys are in
   `backend/app/domain/permissions.py`. Every check is on the server.

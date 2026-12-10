@@ -4,6 +4,7 @@ import re
 from dataclasses import asdict
 from datetime import datetime
 from typing import Annotated, Any, Literal
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
@@ -114,6 +115,13 @@ def people(staff: Manager, admin: Store) -> ApiResponse[People]:
 def invite(body: InviteIn, staff: Manager, admin: Store) -> ApiResponse[InviteOut]:
     made = _people_write(lambda: admin.invite(body.email, body.role, staff.id))
     return ApiResponse(success=True, data=InviteOut(**asdict(made)))
+
+
+@router.post("/invites/{invite_id}/revoke", response_model=ApiResponse[dict])
+def revoke_invite(invite_id: UUID, staff: Manager, admin: Store) -> ApiResponse[dict]:
+    if not admin.revoke_invite(str(invite_id), staff.id):
+        raise HTTPException(status_code=404, detail="This invite is no longer open")
+    return ApiResponse(success=True, data={"revoked": True})
 
 
 @router.patch("/users/{user_id}", response_model=ApiResponse[PersonOut])

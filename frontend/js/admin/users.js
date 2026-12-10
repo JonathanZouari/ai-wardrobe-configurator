@@ -37,8 +37,11 @@ function renderPeople({ people, invites }) {
       el('td', { class: 'num' }, p.last_sign_in_at ? dateText(p.last_sign_in_at) : '—'),
       el('td', {}, toggle));
   }));
-  $('invites').replaceChildren(...(invites.length ? invites.map((i) => el('li', {}, i.email,
-    el('small', {}, `${roleName(i.role_key)} · invited ${dateText(i.created_at)}`)))
+  $('invites').replaceChildren(...(invites.length ? invites.map((i) => {
+    const revoke = el('button', { class: 'adm-btn danger', type: 'button', style: 'float:right' }, 'Revoke');
+    revoke.addEventListener('click', () => save(() => api('POST', `/api/staff/invites/${i.id}/revoke`), `Invite for ${i.email} withdrawn.`));
+    return el('li', {}, revoke, i.email, el('small', {}, `${roleName(i.role_key)} · invited ${dateText(i.created_at)}`));
+  })
     : [el('li', { class: 'adm-muted' }, 'No open invites.')]));
 }
 

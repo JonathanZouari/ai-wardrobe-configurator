@@ -33,7 +33,8 @@
   </div>
   <div class="adm-stack">
     <section class="adm-panel" aria-labelledby="h-customer"><h2 id="h-customer">Customer</h2><div id="customer"></div>
-      <p style="margin:12px 0 0"><a id="customer-link" href="#" hidden>Customer card and other requests</a></p></section>
+      <p style="margin:12px 0 0"><a id="customer-link" href="#" hidden>Customer card and other requests</a></p>
+      <button class="adm-btn danger" type="button" id="delete" style="margin-top:12px" hidden>Delete personal details</button></section>
     <section class="adm-panel" aria-labelledby="h-work"><h2 id="h-work">Handling</h2>
       <div class="adm-row"><div><label for="status">Status</label><select id="status"></select></div><button class="adm-btn" type="button" id="save-status">Save</button></div>
       <div class="adm-row" style="margin-top:12px"><div><label for="assignee">Assigned to</label><select id="assignee"></select></div><button class="adm-btn" type="button" id="save-assignee">Save</button></div></section>
@@ -45,6 +46,15 @@
     <section class="adm-panel" aria-labelledby="h-history"><h2 id="h-history">History</h2><ul class="adm-list" id="history"></ul></section>
   </div>
 </div>
+<dialog id="delete-dialog" aria-labelledby="d-title">
+  <form id="delete-form">
+    <h2 id="d-title">Delete personal details?</h2>
+    <p>The name, phone, email and customer note are removed from every request of this customer. The designs, prices, notes and history stay. This cannot be undone.</p>
+    <label for="reason">Reason (kept in the audit log; do not write contact details here)</label>
+    <input id="reason" maxlength="500" placeholder="For example: customer asked by phone">
+    <div class="adm-actions"><button class="adm-btn" type="button" id="cancel">Cancel</button><button class="adm-btn primary" type="submit">Delete details</button></div>
+  </form>
+</dialog>
 </main>
 <div id="adm-flash" role="status" aria-live="polite" hidden></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>

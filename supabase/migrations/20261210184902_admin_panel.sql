@@ -30,8 +30,9 @@ alter table public.staff_profiles
   add column email text check (email is null or char_length(email) <= 254),
   add column last_sign_in_at timestamptz;
 
--- People who were staff before roles existed become owners.
+-- People who were staff before roles existed become owners, and get their sign-in email.
 update public.staff_profiles set role_id = (select id from public.staff_roles where key = 'owner');
+update public.staff_profiles p set email = lower(u.email) from auth.users u where u.id = p.id and p.email is null;
 alter table public.staff_profiles alter column role_id set not null;
 create index staff_profiles_role_idx on public.staff_profiles (role_id);
 create unique index staff_profiles_email_idx on public.staff_profiles (lower(email)) where email is not null;
@@ -85,6 +86,8 @@ create index audit_log_target_idx on public.audit_log (target_kind, target_id);
 create index audit_log_actor_idx on public.audit_log (actor_id);
 create trigger audit_log_immutable before update or delete on public.audit_log
   for each row execute function public.reject_change();
+create trigger audit_log_no_truncate before truncate on public.audit_log
+  for each statement execute function public.reject_change();
 
 -- ---------------------------------------------------------------- access
 alter table public.staff_roles enable row level security;
@@ -93,5 +96,6 @@ alter table public.audit_log enable row level security;
 
 revoke all on public.staff_roles, public.staff_invites, public.audit_log from anon, authenticated;
 grant select, insert, update, delete on public.staff_roles, public.staff_invites to service_role;
+revoke all on public.audit_log from service_role;
 grant select, insert on public.audit_log to service_role;
 grant usage, select on all sequences in schema public to service_role;

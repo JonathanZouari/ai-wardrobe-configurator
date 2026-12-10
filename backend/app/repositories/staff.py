@@ -36,6 +36,16 @@ class StaffStore:
             ).fetchone()
         return _profile(row)
 
+    def touch_sign_in(self, user_id: str, email: str | None) -> None:
+        """Records the last sign-in, at most every five minutes, and fills a missing email."""
+        with self._connect() as conn:
+            conn.execute(
+                """update public.staff_profiles
+                   set last_sign_in_at = now(), email = coalesce(email, lower(btrim(%s)))
+                   where id = %s and (last_sign_in_at is null or last_sign_in_at < now() - interval '5 minutes')""",
+                (email, user_id),
+            )
+
     def claim_invite(self, user_id: str, email: str, display_name: str) -> StaffProfile | None:
         """First sign-in of an invited person: turn the open invite for this email into a profile."""
         with self._connect() as conn, conn.transaction():

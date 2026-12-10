@@ -5,8 +5,6 @@ access token. Every staff request sends it as a bearer token; the API asks Supab
 belongs to and then requires an active row in staff_profiles (PRD: authorization on the server).
 """
 
-from dataclasses import asdict
-from datetime import datetime
 from typing import Annotated
 
 import httpx
@@ -42,20 +40,6 @@ class Me(BaseModel):
     display_name: str
     role: str
     permissions: list[str]
-
-
-class RequestRow(BaseModel):
-    reference: str
-    customer_name: str
-    email: str
-    phone: str
-    wardrobe_type: str
-    width_mm: int
-    height_mm: int
-    depth_mm: int
-    status: str
-    submitted_at: datetime
-    revision: int
 
 
 def _auth_url(request: Request, path: str) -> tuple[str, dict[str, str]]:
@@ -150,9 +134,3 @@ def sign_out(request: Request, token: Annotated[str, Depends(_bearer)]) -> ApiRe
 def me(staff: Staff) -> ApiResponse[Me]:
     return ApiResponse(success=True, data=Me(display_name=staff.display_name, role=staff.role_key,
                                              permissions=sorted(staff.permissions)))
-
-
-@router.get("/requests", response_model=ApiResponse[list[RequestRow]])
-def list_requests(staff: Staff, request: Request) -> ApiResponse[list[RequestRow]]:
-    rows = request.app.state.staff_store.list_requests()
-    return ApiResponse(success=True, data=[RequestRow(**asdict(row)) for row in rows])

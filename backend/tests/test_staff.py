@@ -1,6 +1,5 @@
 import os
 from contextlib import contextmanager
-from datetime import datetime, timezone
 
 import httpx
 import psycopg
@@ -12,7 +11,7 @@ from app.core.config import Settings
 from app.main import create_app
 from app.api.staff import require
 from app.domain.permissions import DEFAULT_ROLES
-from app.repositories.staff import RequestSummary, StaffProfile, StaffStore
+from app.repositories.staff import StaffProfile, StaffStore
 
 CONFIGURED = Settings(environment="test", supabase_url="https://auth.test", supabase_publishable_key="pk",
                       sign_in_attempts_per_minute=3)
@@ -22,8 +21,6 @@ DANA_ID = "33333333-3333-3333-3333-333333333333"
 UNCONFIRMED_ID = "44444444-4444-4444-4444-444444444444"
 USERS = {"token-staff": (STAFF_ID, "staff@example.com", True), "token-other": (OTHER_ID, "other@example.com", True),
          "token-dana": (DANA_ID, "dana@example.com", True), "token-unconfirmed": (UNCONFIRMED_ID, "dana@example.com", False)}
-ROW = RequestSummary("QR-2026-00001", "Dana", "d@example.com", "0501234567", "hinged",
-                     2400, 2400, 600, "new", datetime(2026, 12, 3, tzinfo=timezone.utc), 1)
 
 
 def profile(user_id, name, role, email=None):
@@ -44,9 +41,6 @@ class FakeStore:
             return None
         self.profiles[user_id] = profile(user_id, display_name, role, email)
         return self.profiles[user_id]
-
-    def list_requests(self, limit=200):
-        return [ROW]
 
 
 def fake_auth(request: httpx.Request) -> httpx.Response:
@@ -107,14 +101,7 @@ def test_sign_in_attempts_are_throttled(client):
 @pytest.mark.parametrize("headers,status", [({}, 401), (bearer("forged"), 401), ({"Authorization": "token-staff"}, 401),
                                             (bearer("token-other"), 403)])
 def test_staff_endpoints_require_an_active_staff_token(client, headers, status):
-    assert client.get("/api/staff/requests", headers=headers).status_code == status
     assert client.get("/api/staff/me", headers=headers).status_code == status
-
-
-def test_staff_see_the_request_list(client):
-    response = client.get("/api/staff/requests", headers=bearer("token-staff"))
-    assert response.status_code == 200
-    assert response.json()["data"][0]["reference"] == "QR-2026-00001"
 
 
 
@@ -164,7 +151,7 @@ def test_sign_out_revokes_the_session(client):
 def test_without_supabase_auth_staff_sign_in_answers_503():
     client = TestClient(create_app(Settings(environment="test")))
     assert client.post("/api/staff/sign-in", json={"email": "a@example.com", "password": "x"}).status_code == 503
-    assert client.get("/api/staff/requests", headers=bearer("t")).status_code == 503
+    assert client.get("/api/staff/me", headers=bearer("t")).status_code == 503
 
 
 # ------------------------------------------------------------------ against Supabase (opt-in)
@@ -173,13 +160,11 @@ DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 
 
 @pytest.mark.skipif(not DATABASE_URL, reason="set TEST_DATABASE_URL to run database tests")
-def test_store_reads_profiles_and_requests_from_the_database():
+def test_store_reads_profiles_from_the_database():
     with psycopg.connect(DATABASE_URL) as conn:
         @contextmanager
         def connect():
             yield conn
         store = StaffStore(connect)
         assert store.active_profile("00000000-0000-0000-0000-000000000000") is None
-        for row in store.list_requests():
-            assert row.reference.startswith("QR-") and row.revision >= 1 and row.width_mm > 0
         conn.rollback()

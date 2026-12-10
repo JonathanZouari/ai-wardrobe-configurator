@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400..600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="../css/admin.css" rel="stylesheet">
+<link href="../css/a11y.css" rel="stylesheet">
+<title>Customer | Admin | Atelier Joinery Studio</title>
+</head>
+<body class="adm">
+<aside class="adm-side">
+  <a class="adm-brand" href="index.html">Atelier Joinery Studio<small>Admin panel</small></a>
+  <nav id="adm-nav" aria-label="Admin"></nav>
+  <div class="adm-user"><span id="adm-user-name"></span><span id="adm-user-role"></span>
+    <button class="adm-btn" id="adm-sign-out" type="button">Sign out</button></div>
+</aside>
+<main class="adm-main" id="main">
+<div class="adm-head"><div><a href="index.html">← All requests</a><h1 id="title" style="margin-top:6px">Loading…</h1>
+  <p id="contact"></p></div>
+  <button class="adm-btn danger" type="button" id="delete">Delete personal details</button></div>
+<section class="adm-panel" id="panel" aria-labelledby="h-reqs"><h2 id="h-reqs">Requests from this customer</h2>
+  <p class="adm-muted">Matched by the same phone number or email address.</p>
+  <div class="adm-table-wrap"><table class="adm-table"><thead><tr><th scope="col">Reference</th><th scope="col">Size (mm)</th><th scope="col">Status</th><th scope="col">Submitted</th></tr></thead>
+  <tbody id="rows"></tbody></table></div></section>
+<dialog id="delete-dialog" aria-labelledby="d-title">
+  <form id="delete-form">
+    <h2 id="d-title">Delete personal details?</h2>
+    <p>The name, phone, email and customer note are removed from every request of this customer. The designs, prices, notes and history stay. This cannot be undone.</p>
+    <label for="reason">Reason (kept in the audit log)</label>
+    <input id="reason" maxlength="500" placeholder="For example: customer asked by phone">
+    <div class="adm-actions"><button class="adm-btn" type="button" id="cancel">Cancel</button><button class="adm-btn primary" type="submit">Delete details</button></div>
+  </form>
+</dialog>
+</main>
+<div id="adm-flash" role="status" aria-live="polite" hidden></div>
+<script type="module" src="../js/admin/customer.js"></script>
+<script type="module" src="../js/a11y.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400..600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="../css/admin.css" rel="stylesheet">
+<link href="../css/a11y.css" rel="stylesheet">
+<title>Audit log | Admin | Atelier Joinery Studio</title>
+</head>
+<body class="adm">
+<aside class="adm-side">
+  <a class="adm-brand" href="index.html">Atelier Joinery Studio<small>Admin panel</small></a>
+  <nav id="adm-nav" aria-label="Admin"></nav>
+  <div class="adm-user"><span id="adm-user-name"></span><span id="adm-user-role"></span>
+    <button class="adm-btn" id="adm-sign-out" type="button">Sign out</button></div>
+</aside>
+<main class="adm-main" id="main">
+<div class="adm-head"><div><h1>Audit log</h1><p>Sensitive actions: assignments, prices, deleted personal details, people and roles.</p></div></div>
+<div class="adm-filters"><div><label for="action">Action</label><select id="action"><option value="">All actions</option></select></div></div>
+<div class="adm-table-wrap"><table class="adm-table"><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">On</th><th scope="col">Details</th></tr></thead>
+<tbody id="rows"><tr><td colspan="5" class="adm-empty">Loading…</td></tr></tbody></table></div>
+<div class="adm-pager"><span id="page-text"></span><button class="adm-btn" type="button" id="prev">Previous</button><button class="adm-btn" type="button" id="next">Next</button></div>
+</main>
+<div id="adm-flash" role="status" aria-live="polite" hidden></div>
+<script type="module" src="../js/admin/audit.js"></script>
+<script type="module" src="../js/a11y.js"></script>
+</body>
+</html>

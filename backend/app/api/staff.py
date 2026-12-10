@@ -37,6 +37,7 @@ class Session(BaseModel):
 
 
 class Me(BaseModel):
+    id: str
     display_name: str
     role: str
     permissions: list[str]
@@ -132,5 +133,5 @@ def sign_out(request: Request, token: Annotated[str, Depends(_bearer)]) -> ApiRe
 
 @router.get("/me", response_model=ApiResponse[Me])
 def me(staff: Staff) -> ApiResponse[Me]:
-    return ApiResponse(success=True, data=Me(display_name=staff.display_name, role=staff.role_key,
+    return ApiResponse(success=True, data=Me(id=staff.id, display_name=staff.display_name, role=staff.role_key,
                                              permissions=sorted(staff.permissions)))

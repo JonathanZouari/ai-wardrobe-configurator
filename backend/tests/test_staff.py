@@ -107,7 +107,7 @@ def test_staff_endpoints_require_an_active_staff_token(client, headers, status):
 
 def test_me_returns_role_and_permissions(client):
     me = client.get("/api/staff/me", headers=bearer("token-staff")).json()["data"]
-    assert me["display_name"] == "Test staff" and me["role"] == "staff"
+    assert me["display_name"] == "Test staff" and me["role"] == "staff" and me["id"] == STAFF_ID
     assert sorted(me["permissions"]) == ["requests.change_status", "requests.price"]
 
 

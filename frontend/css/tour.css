@@ -109,7 +109,9 @@
   cursor: pointer;
 }
 #tour-help:hover {
+  border-color: #9b4c1c;
   background: #f2ece4;
+  color: #9b4c1c;
 }
 /* Clear of the fixed 80px header when a step scrolls its target into view. */
 [data-tour] {

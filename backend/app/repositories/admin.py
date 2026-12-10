@@ -103,7 +103,143 @@ def money(amount: Decimal | None) -> str | None:
     return None if amount is None else str(Decimal(amount).quantize(Decimal("0.01")))
 
 
-class AdminStore:
+# ==================================================================== people, roles, audit
+LAST_OWNER = "At least one active owner is required"
+
+
+@dataclass(frozen=True)
+class Person:
+    id: str
+    display_name: str
+    email: str | None
+    role_key: str
+    active: bool
+    last_sign_in_at: datetime | None
+
+
+@dataclass(frozen=True)
+class Invite:
+    id: str
+    email: str
+    role_key: str
+    created_at: datetime
+
+
+@dataclass(frozen=True)
+class Role:
+    key: str
+    name: str
+    permissions: list[str]
+    is_system: bool
+
+
+@dataclass(frozen=True)
+class AuditRow:
+    id: int
+    at: datetime
+    actor: str | None
+    action: str
+    target_kind: str
+    target_id: str
+    detail: dict[str, Any]
+
+
+PERSON_SQL = """select p.id::text, p.display_name, p.email, r.key, p.is_active, p.last_sign_in_at
+                from public.staff_profiles p join public.staff_roles r on r.id = p.role_id"""
+
+
+class PeopleMixin:
+    _connect: Connect
+
+    def list_people(self) -> tuple[list[Person], list[Invite]]:
+        with self._connect() as conn:
+            people = [Person(*r) for r in conn.execute(f"{PERSON_SQL} order by p.is_active desc, p.display_name")]
+            invites = [Invite(*r) for r in conn.execute(
+                """select i.id::text, i.email, r.key, i.created_at from public.staff_invites i
+                   join public.staff_roles r on r.id = i.role_id
+                   where i.used_at is null and i.revoked_at is null order by i.created_at desc""")]
+        return people, invites
+
+    def invite(self, email: str, role_key: str, staff_id: str) -> Invite:
+        email = email.strip().lower()
+        with self._connect() as conn, conn.transaction():
+            if conn.execute("select 1 from public.staff_profiles where lower(email) = %s", (email,)).fetchone():
+                raise ValueError("This person already has access")
+            if conn.execute("""select 1 from public.staff_invites where email = %s
+                               and used_at is null and revoked_at is null""", (email,)).fetchone():
+                raise ValueError("An invite is already open for this email")
+            role = conn.execute("select id from public.staff_roles where key = %s", (role_key,)).fetchone()
+            if role is None:
+                raise ValueError("Unknown role")
+            invite_id, created = conn.execute(
+                """insert into public.staff_invites (email, role_id, invited_by) values (%s, %s, %s)
+                   returning id::text, created_at""", (email, role[0], staff_id)).fetchone()
+            audit(conn, staff_id, "user.invite", "invite", invite_id, {"email": email, "role": role_key})
+        return Invite(invite_id, email, role_key, created)
+
+    def set_person(self, user_id: str, role_key: str | None, active: bool | None, staff_id: str) -> Person:
+        with self._connect() as conn, conn.transaction():
+            # Lock every profile so two owners cannot demote each other at the same moment.
+            people = {r[0]: r for r in conn.execute(
+                """select p.id::text, r.key, p.is_active, 'users.manage' = any (r.permissions)
+                   from public.staff_profiles p join public.staff_roles r on r.id = p.role_id
+                   for update of p""")}
+            if user_id not in people:
+                raise LookupError(user_id)
+            _, old_role, old_active, _ = people[user_id]
+            new_role = role_key or old_role
+            new_active = old_active if active is None else active
+            manages = dict(conn.execute("select key, 'users.manage' = any (permissions) from public.staff_roles").fetchall())
+            if new_role not in manages:
+                raise ValueError("Unknown role")
+            left = sum(1 for pid, key, is_active, _ in people.values()
+                       if (new_active if pid == user_id else is_active) and manages[new_role if pid == user_id else key])
+            if left == 0:
+                raise Conflict(LAST_OWNER)
+            if new_role != old_role:
+                conn.execute("""update public.staff_profiles set role_id = (select id from public.staff_roles where key = %s)
+                                where id = %s""", (new_role, user_id))
+                audit(conn, staff_id, "user.role_change", "user", user_id, {"from": old_role, "to": new_role})
+            if new_active != old_active:
+                conn.execute("update public.staff_profiles set is_active = %s where id = %s", (new_active, user_id))
+                audit(conn, staff_id, "user.deactivate", "user", user_id, {"active": new_active})
+            person = conn.execute(f"{PERSON_SQL} where p.id = %s", (user_id,)).fetchone()
+        return Person(*person)
+
+    def list_roles(self) -> list[Role]:
+        with self._connect() as conn:
+            return [Role(k, n, sorted(p), s) for k, n, p, s in conn.execute(
+                """select key, name, permissions, is_system from public.staff_roles
+                   order by array_length(permissions, 1) desc nulls last, key""")]
+
+    def set_role_permissions(self, role_key: str, permissions: frozenset[str], staff_id: str) -> Role:
+        with self._connect() as conn, conn.transaction():
+            found = conn.execute("select permissions from public.staff_roles where key = %s for update",
+                                 (role_key,)).fetchone()
+            if found is None:
+                raise LookupError(role_key)
+            before, after = sorted(found[0]), sorted(permissions)
+            if before != after:
+                conn.execute("update public.staff_roles set permissions = %s where key = %s", (after, role_key))
+                audit(conn, staff_id, "role.permissions_change", "role", role_key,
+                      {"role": role_key, "before": before, "after": after})
+            name, is_system = conn.execute("select name, is_system from public.staff_roles where key = %s",
+                                           (role_key,)).fetchone()
+        return Role(role_key, name, after, is_system)
+
+    def list_audit(self, action: str | None, page: int) -> tuple[list[AuditRow], int]:
+        clause, params = ("where l.action = %s", [action]) if action else ("", [])
+        with self._connect() as conn:
+            (total,) = conn.execute(f"select count(*) from public.audit_log l {clause}", params).fetchone()
+            rows = conn.execute(
+                f"""select l.id, l.at, s.display_name, l.action, l.target_kind, l.target_id, l.detail
+                    from public.audit_log l left join public.staff_profiles s on s.id = l.actor_id
+                    {clause} order by l.at desc, l.id desc limit %s offset %s""",
+                [*params, PAGE_SIZE, (page - 1) * PAGE_SIZE]).fetchall()
+        return [AuditRow(*r) for r in rows], total
+
+
+class AdminStore(PeopleMixin):
     def __init__(self, connect: Connect):
         self._connect = connect
 

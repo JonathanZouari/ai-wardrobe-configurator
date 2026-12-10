@@ -8,7 +8,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.ai.agent import AgentModel
 from app.ai.openai_provider import OpenAIAgentModel
-from app.api import admin_requests, assistant, designs, drafts, health, staff
+from app.api import admin_people, admin_requests, assistant, designs, drafts, health, staff
 from app.core.config import Settings, get_settings
 from app.core.rate_limit import RateLimiter
 from app.repositories.drafts import DraftStore
@@ -72,6 +72,7 @@ def create_app(settings: Settings | None = None, agent_model: AgentModel | None 
     app.include_router(drafts.router, prefix="/api")
     app.include_router(staff.router, prefix="/api")
     app.include_router(admin_requests.router, prefix="/api")
+    app.include_router(admin_people.router, prefix="/api")
     return app
 
 

@@ -45,7 +45,7 @@ The product is a design-to-quotation platform, not an automated manufacturing or
 
 ### 1.3 Scope exclusions
 
-The following are not part of the approved MVP: customer accounts or customer portals; automatic price calculation; checkout, payment, order fulfillment, production scheduling or installation tracking; full CRM, stock, supplier or procurement management; dynamic catalog administration; room scanning, LiDAR, photo analysis, AR, photorealistic room rendering or dedicated 2D CAD views; corner wardrobes, walk-in closets, kitchens and other carpentry products; automated CNC export or manufacturing approval. Technical dimensions and documentation remain required even though a dedicated 2D CAD viewer is excluded.
+The following are not part of the approved MVP: customer accounts or customer portals; automatic price calculation; checkout, payment, order fulfillment, production scheduling or installation tracking; full CRM (a customer card that groups requests with the same phone or email is approved, see section 2), stock, supplier or procurement management; dynamic catalog administration; room scanning, LiDAR, photo analysis, AR, photorealistic room rendering or dedicated 2D CAD views; corner wardrobes, walk-in closets, kitchens and other carpentry products; automated CNC export or manufacturing approval. Technical dimensions and documentation remain required even though a dedicated 2D CAD viewer is excluded.
 
 ## 2. Users and permissions
 
@@ -54,7 +54,9 @@ The following are not part of the approved MVP: customer accounts or customer po
 | Anonymous customer | Start a design, customize it, use AI, approve or reject proposed changes, undo changes, preview 3D, submit contact details and a quotation request. |
 | Authenticated carpentry staff | Access requests and contact details; inspect and edit designs; manage versions, internal notes and request status; use AI; download technical documents; manually create and send quotations. |
 
-A separate administrative role hierarchy is not approved. Staff authorization must be enforced server-side. Anonymous customers must not be able to enumerate or retrieve other customers' submitted requests. Persistent cross-device customer drafts are not required; temporary draft/session handling is a recommended implementation detail.
+A separate administrative role hierarchy is not approved. Staff authorization must be enforced server-side.
+
+**Scope change (2026-12-10, product owner):** an admin panel replaces the staff pages. Staff sign in with Google (email and password stays as a backup) and only invited addresses get in. Three roles exist, Owner, Manager and Staff, and the Owner chooses each role's permissions from a fixed list: see every customer's contacts, assign requests, change status, set the price, delete a customer's personal details, manage people and roles, read the audit log. There is always at least one active Owner. Phone and email are sent only to the person assigned to a request or to roles allowed to see every customer. Deleting personal details removes name, phone, email and the customer note and keeps designs, prices and history for the 7-year retention period. Sensitive actions are kept in an insert-only audit log. Design: `docs/superpowers/specs/2026-12-10-admin-panel-phase1-design.md`. Anonymous customers must not be able to enumerate or retrieve other customers' submitted requests. Persistent cross-device customer drafts are not required; temporary draft/session handling is a recommended implementation detail.
 
 ## 3. Core user journeys
 

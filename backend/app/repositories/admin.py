@@ -85,6 +85,13 @@ ROW_SQL = """select r.reference, r.customer_name, r.email, r.phone,
              left join public.staff_profiles a on a.id = r.assigned_to"""
 
 
+# Same customer as the request whose reference is the parameter (used twice: phone, then email).
+SAME_CUSTOMER = """(r.personal_deleted_at is null and (
+      regexp_replace(r.phone, '[^0-9]', '', 'g') =
+        (select regexp_replace(phone, '[^0-9]', '', 'g') from public.quotation_requests where reference = %s)
+   or lower(r.email) = (select lower(email) from public.quotation_requests where reference = %s)))"""
+
+
 def audit(conn, actor_id: str, action: str, target_kind: str, target_id: str, detail: dict[str, Any]) -> None:
     conn.execute(
         "insert into public.audit_log (actor_id, action, target_kind, target_id, detail) values (%s, %s, %s, %s, %s)",
@@ -150,6 +157,15 @@ class AdminStore:
                 """select amount, includes_vat, valid_until, status::text, updated_at from public.quotations
                    where request_id = %s order by created_at desc limit 1""", (request_id,)).fetchone()
         return RequestDetail(RequestRow(*found), notes_text, design, notes, history, quote and Quotation(*quote))
+
+    def customer_requests(self, ref: str) -> list[RequestRow] | None:
+        """The request `ref` and every other request with the same phone (digits) or email (any case)."""
+        with self._connect() as conn:
+            if conn.execute("select 1 from public.quotation_requests where reference = %s", (ref,)).fetchone() is None:
+                return None
+            rows = conn.execute(f"{ROW_SQL} where r.reference = %s or {SAME_CUSTOMER} order by r.submitted_at desc",
+                                (ref, ref, ref)).fetchall()
+        return [RequestRow(*r) for r in rows]
 
     def assignees(self) -> list[tuple[str, str]]:
         with self._connect() as conn:
@@ -226,3 +242,21 @@ class AdminStore:
             if old != money(amount):
                 audit(conn, staff_id, "quotation.price", "request", ref, {"old": old, "new": money(amount)})
         return Quotation(*saved)
+
+    def delete_personal(self, ref: str, staff_id: str, reason: str) -> list[str]:
+        """Clears name, phone, email and notes on every request of this customer. The designs, quotations,
+        notes and history stay. Running it again changes nothing and writes no second audit row."""
+        with self._connect() as conn, conn.transaction():
+            self._locked(conn, ref)
+            refs = [r for (r,) in conn.execute(
+                f"""update public.quotation_requests r
+                    set customer_name = 'Deleted customer', phone = null, email = null, customer_notes = null,
+                        personal_deleted_at = now()
+                    where r.id in (select r.id from public.quotation_requests r
+                                   where r.personal_deleted_at is null and (r.reference = %s or {SAME_CUSTOMER})
+                                   for update)
+                    returning r.reference""", (ref, ref, ref))]
+            refs.sort()
+            if refs:
+                audit(conn, staff_id, "customer.delete_personal", "request", ref, {"reason": reason, "references": refs})
+        return refs

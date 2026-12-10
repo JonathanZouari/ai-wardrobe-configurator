@@ -58,6 +58,13 @@ class FakeAdminStore:
     def save_price(self, ref, staff_id, amount, includes_vat, valid_until):
         return Quotation(amount, includes_vat, valid_until, "draft", WHEN)
 
+    def customer_requests(self, ref):
+        return [self.rows[ref]] if ref in self.rows else None
+
+    def delete_personal(self, ref, staff_id, reason):
+        self.calls.append(("delete", ref, reason))
+        return [ref]
+
     def assignees(self):
         return [(STAFF_ID, "Test staff")]
 
@@ -142,6 +149,21 @@ def test_note_and_price_validation(store):
     assert saved.status_code == 200 and saved.json()["data"]["amount"] == "13500.00"
 
 
+def test_customer_card_refused_without_contact_access(store):
+    response = client_for(store).get("/api/staff/requests/QR-2/customer", headers=bearer("token-staff"))
+    assert response.status_code == 403
+    assert client_for(store).get("/api/staff/requests/QR-1/customer", headers=bearer("token-staff")).status_code == 200
+
+
+def test_delete_personal_needs_permission_and_a_reason(store, monkeypatch):
+    path = "/api/staff/requests/QR-1/customer/delete-personal"
+    assert client_for(store).post(path, headers=bearer("token-staff"), json={"reason": "Asked by phone"}).status_code == 403
+    manager = as_manager(monkeypatch)
+    assert client_for(store).post(path, headers=manager, json={"reason": "x"}).status_code == 422
+    response = client_for(store).post(path, headers=manager, json={"reason": "Asked by phone"})
+    assert response.status_code == 200 and response.json()["data"] == {"references": ["QR-1"]}
+
+
 # ------------------------------------------------------------------ SQL, against Supabase (opt-in)
 
 @pytest.fixture
@@ -158,9 +180,9 @@ def db():
         conn.rollback()
 
 
-def submit(drafts, conn):
+def submit(drafts, conn, **who):
     draft_id, auth = create(drafts)
-    body = contact(draft_id, idempotency_key=uuid.uuid4().hex)
+    body = contact(draft_id, idempotency_key=uuid.uuid4().hex, **who)
     ref = drafts.post("/api/requests", json=body, headers=auth).json()["data"]["reference"]
     return ref
 
@@ -211,3 +233,50 @@ def test_price_change_audits_old_and_new_amount(db):
     assert details[-1] == {"old": "12000.00", "new": "13500.00"}
     assert conn.execute("select count(*) from public.quotations q join public.quotation_requests r on r.id = q.request_id "
                         "where r.reference = %s", (ref,)).fetchone()[0] == 1
+
+
+@needs_db
+def test_customer_card_groups_by_phone_or_email(db):
+    conn, store, drafts, _ = db
+    tag = uuid.uuid4().hex[:8]
+    first = submit(drafts, conn, phone="0529990001", email=f"a{tag}@example.com")
+    same_phone = submit(drafts, conn, phone="052-999 0001", email=f"b{tag}@example.com")
+    same_email = submit(drafts, conn, phone="0529990002", email=f"A{tag}@Example.com")
+    stranger = submit(drafts, conn, phone="0529990003", email=f"c{tag}@example.com")
+    refs = {r.reference for r in store.customer_requests(first)}
+    assert refs == {first, same_phone, same_email} and stranger not in refs
+
+
+@needs_db
+def test_delete_personal_clears_fields_and_keeps_design(db):
+    conn, store, drafts, actor = db
+    tag = uuid.uuid4().hex[:8]
+    ref = submit(drafts, conn, phone="0529990011", email=f"d{tag}@example.com")
+    other = submit(drafts, conn, phone="0529990011", email=f"e{tag}@example.com")
+    assert sorted(store.delete_personal(ref, actor, "Customer asked")) == sorted([ref, other])
+    detail = store.get_request(ref)
+    assert detail.row.customer_name == "Deleted customer" and detail.row.email is None and detail.row.phone is None
+    assert detail.customer_notes is None and detail.row.personal_deleted and detail.design["dimensions_mm"]["width"] > 0
+
+
+@needs_db
+def test_delete_personal_twice_is_a_noop(db):
+    conn, store, drafts, actor = db
+    ref = submit(drafts, conn, phone="0529990021", email=f"f{uuid.uuid4().hex[:8]}@example.com")
+    store.delete_personal(ref, actor, "Customer asked")
+    assert store.delete_personal(ref, actor, "Customer asked") == []
+    count = conn.execute("""select count(*) from public.audit_log
+                            where action = 'customer.delete_personal' and target_id = %s""", (ref,)).fetchone()[0]
+    assert count == 1
+
+
+@needs_db
+def test_delete_audit_has_reason_not_values(db):
+    conn, store, drafts, actor = db
+    email = f"g{uuid.uuid4().hex[:8]}@example.com"
+    ref = submit(drafts, conn, phone="0529990031", email=email)
+    store.delete_personal(ref, actor, "Customer asked")
+    (detail,) = conn.execute("""select detail from public.audit_log
+                                where action = 'customer.delete_personal' and target_id = %s""", (ref,)).fetchone()
+    assert detail["reason"] == "Customer asked" and detail["references"] == [ref]
+    assert email not in str(detail) and "0529990031" not in str(detail) and "Dana" not in str(detail)

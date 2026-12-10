@@ -111,6 +111,10 @@ class NoteIn(BaseModel):
         return body.strip()
 
 
+class DeleteIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+
 class PriceIn(BaseModel):
     amount: Decimal = Field(ge=0, max_digits=12, decimal_places=2)
     includes_vat: bool = True
@@ -205,3 +209,19 @@ def save_price(ref: Ref, body: PriceIn, admin: Store,
                staff: Annotated[StaffProfile, Depends(require("requests.price"))]) -> ApiResponse[QuotationOut]:
     quote = _write(lambda: admin.save_price(ref, staff.id, body.amount, body.includes_vat, body.valid_until))
     return ApiResponse(success=True, data=QuotationOut(**asdict(quote)))
+
+
+@router.get("/requests/{ref}/customer", response_model=ApiResponse[list[Row]])
+def customer(ref: Ref, staff: Staff, admin: Store) -> ApiResponse[list[Row]]:
+    detail = found(admin, ref)
+    if not sees_contacts(staff.permissions, staff.id, detail.row.assigned_to):
+        raise HTTPException(status_code=403, detail="Contact details are visible to the assigned person")
+    rows = admin.customer_requests(ref) or []
+    return ApiResponse(success=True, data=[Row(**visible(r, staff)) for r in rows])
+
+
+@router.post("/requests/{ref}/customer/delete-personal", response_model=ApiResponse[dict])
+def delete_personal(ref: Ref, body: DeleteIn, admin: Store,
+                    staff: Annotated[StaffProfile, Depends(require("customers.delete_personal"))]) -> ApiResponse[dict]:
+    refs = _write(lambda: admin.delete_personal(ref, staff.id, body.reason.strip()))
+    return ApiResponse(success=True, data={"references": refs})

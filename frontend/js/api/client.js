@@ -52,4 +52,6 @@ export const submitRequest = (token, payload) => send('POST', '/api/requests', p
 // Staff: sign-in returns a Supabase access token that every staff call sends as a bearer token.
 export const staffSignIn = (email, password) => apiPost('/api/staff/sign-in', { email, password });
 export const staffGet = (path, token) => request(path, { headers: { Authorization: `Bearer ${token}` } });
+export const staffSend = (method, path, token, payload) => send(method, path, payload, { Authorization: `Bearer ${token}` });
+export const staffGoogleStartUrl = () => `${API_BASE_URL}/api/staff/google/start`;
 export const staffSignOut = (token) => request('/api/staff/sign-out', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });

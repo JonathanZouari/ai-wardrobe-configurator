@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400..600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="../css/admin.css" rel="stylesheet">
+<link href="../css/a11y.css" rel="stylesheet">
+<title>Sign in | Admin | Atelier Joinery Studio</title>
+</head>
+<body class="adm adm-auth">
+<main class="adm-card">
+  <h1>Admin panel</h1>
+  <p class="adm-muted">Atelier Joinery Studio staff only.</p>
+  <div class="adm-error" id="sign-in-error" role="alert" hidden></div>
+  <a class="adm-btn primary" id="google" href="#">Continue with Google</a>
+  <div class="adm-or">or with a password</div>
+  <form id="password-form" novalidate>
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" autocomplete="username" required>
+    <label for="password" style="margin-top:12px">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="adm-btn" type="submit" style="margin-top:16px">Sign in</button>
+  </form>
+</main>
+<script type="module" src="../js/admin/sign-in.js"></script>
+<script type="module" src="../js/a11y.js"></script>
+</body>
+</html>

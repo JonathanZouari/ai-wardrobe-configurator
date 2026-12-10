@@ -6,7 +6,7 @@ Design-to-quotation web app for a carpentry business. See [PRD.md](PRD.md) for t
 
 | Path | What |
 |---|---|
-| `frontend/` | Static pages in vanilla HTML, CSS and JavaScript (customer flow + `staff/`) |
+| `frontend/` | Static pages in vanilla HTML, CSS and JavaScript (customer flow + `admin/` panel) |
 | `backend/` | FastAPI application |
 | `stitch/` | Raw design export from Google Stitch and the build-time design tokens |
 
@@ -77,12 +77,26 @@ With it, customer drafts are saved on the server (30 days, this browser only, be
 token) and "Submit request for quotation" stores the request. Without it, drafts stay in the tab and
 submission reports that saving is not available.
 
-### Staff sign-in
+### Admin panel and staff sign-in
 
-Staff sign in with email and password through Supabase Auth; customers never sign in. Public sign-up
-is disabled (`supabase/config.toml`, pushed with `supabase config push`), so staff accounts are created
-by an administrator in the dashboard (Authentication > Add user) and then given a row in
-`public.staff_profiles`. The backend needs the project URL and publishable key in `backend/.env`:
+The admin panel is `frontend/admin/` (open `http://localhost:5500/admin/sign-in.html`; the old
+`staff/` pages redirect there). Customers never sign in.
+
+- **Who gets in:** people invited from *People and roles*. On their first sign-in the invite becomes a
+  `staff_profiles` row with the invite's role. The first Owner is created by hand: add the user in the
+  Supabase dashboard (Authentication > Add user), then insert their `staff_profiles` row with the
+  `owner` role.
+- **Google sign-in:** create a Google Cloud OAuth client, enable the Google provider in Supabase
+  (Authentication > Providers), and add `http://localhost:5500/admin/callback.html` (and the production
+  URL) to the redirect allow-list. `supabase/config.toml` sets this up: sign-up is on so Google can
+  create the user on first sign-in, email self sign-up is off, and the API still refuses anyone without
+  an invite. Set `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`
+  before `supabase config push`.
+- **Password sign-in** stays as a backup.
+- **Roles and permissions** live in `public.staff_roles`; the allowed keys are in
+  `backend/app/domain/permissions.py`. Every check is on the server.
+
+The backend needs the project URL and publishable key in `backend/.env`:
 
 ```
 SUPABASE_URL=https://<ref>.supabase.co

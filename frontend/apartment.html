@@ -6,6 +6,7 @@
   <div class="apt-intro">
     <h1>See it at home</h1>
     <p>A typical three-room apartment. Your wardrobe stands on the long wall of the master bedroom, at its real size.</p>
+    <p class="apt-help">Click the floor to walk there. Drag to look around. Click the wardrobe to go to it.</p>
   </div>
 
   <div class="apt-notice" id="apt-notice" role="alert" hidden></div>
@@ -13,8 +14,10 @@
   <div class="apt-panel">
     <div class="apt-stops" role="group" aria-label="Tour stops" id="apt-stops"></div>
     <div class="apt-tools">
-      <button type="button" class="apt-btn" id="apt-left" aria-label="Look left">&#8592;</button>
-      <button type="button" class="apt-btn" id="apt-right" aria-label="Look right">&#8594;</button>
+      <button type="button" class="apt-btn" id="apt-left" aria-label="Turn left">&#8630;</button>
+      <button type="button" class="apt-btn" id="apt-forward" aria-label="Step forward">&#8593;</button>
+      <button type="button" class="apt-btn" id="apt-back" aria-label="Step back">&#8595;</button>
+      <button type="button" class="apt-btn" id="apt-right" aria-label="Turn right">&#8631;</button>
       <button type="button" class="apt-btn" id="apt-doors" aria-pressed="false">Open doors</button>
       <a class="apt-btn apt-primary" href="review.html">Continue to review</a>
     </div>

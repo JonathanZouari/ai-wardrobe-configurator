@@ -26,24 +26,38 @@ export const APARTMENT = {
     { from: [0, 5.0], to: [3.0, 5.0], openings: [] },
     { from: [3.0, 5.0], to: [3.0, 7.7], openings: [door(0.3, 0.8)] },
   ],
-  // Simple furniture as boxes: x0..x1, z0..z1, height h (from y0, default floor).
+  // Furniture: footprint x0..x1, z0..z1 and height h. `facing` is the side its front looks to
+  // (+z, -z, +x, -x); for a bed the front is the foot end. Drawn by js/apartment/furniture.js.
   furniture: [
-    { name: 'kitchen counter', x0: 0.1, x1: 3.2, z0: 0.1, z1: 0.7, h: 0.9, color: 'counter' },
-    { name: 'kitchen island', x0: 1.2, x1: 2.8, z0: 1.6, z1: 2.4, h: 0.9, color: 'counter' },
-    { name: 'dining table', x0: 4.0, x1: 5.4, z0: 1.2, z1: 2.1, h: 0.75, color: 'wood' },
-    { name: 'sofa', x0: 0.6, x1: 2.9, z0: 3.6, z1: 4.5, h: 0.8, color: 'fabric' },
-    { name: 'coffee table', x0: 1.2, x1: 2.3, z0: 2.9, z1: 3.4, h: 0.4, color: 'wood' },
-    { name: 'tv unit', x0: 3.6, x1: 4.2, z0: 2.9, z1: 4.6, h: 0.5, color: 'counter' },
-    { name: 'child bed', x0: 8.9, x1: 9.95, z0: 0.2, z1: 2.2, h: 0.45, color: 'fabric' },
-    { name: 'desk', x0: 6.7, x1: 8.0, z0: 0.1, z1: 0.7, h: 0.75, color: 'wood' },
-    { name: 'bed', x0: 7.5, x1: 9.1, z0: 5.6, z1: 7.6, h: 0.5, color: 'linen' },
-    { name: 'headboard', x0: 7.5, x1: 9.1, z0: 7.5, z1: 7.6, h: 1.1, color: 'fabric' },
-    { name: 'pillows', x0: 7.65, x1: 8.95, z0: 7.05, z1: 7.45, h: 0.12, y0: 0.5, color: 'white' },
-    { name: 'nightstand', x0: 7.0, x1: 7.45, z0: 7.15, z1: 7.6, h: 0.5, color: 'wood' },
-    { name: 'nightstand', x0: 9.15, x1: 9.6, z0: 7.15, z1: 7.6, h: 0.5, color: 'wood' },
-    { name: 'basin', x0: 0.3, x1: 1.2, z0: 5.1, z1: 5.6, h: 0.85, color: 'white' },
+    { kind: 'kitchen', x0: 0.1, x1: 3.2, z0: 0.1, z1: 0.7, h: 0.9, facing: '+z', uppers: [[0.1, 0.95], [2.25, 3.2]] },
+    { kind: 'fridge', x0: 3.25, x1: 3.95, z0: 0.1, z1: 0.8, h: 2.0, facing: '+z' },
+    { kind: 'dining', x0: 4.2, x1: 5.6, z0: 1.3, z1: 2.2, h: 0.75, facing: '+z' },
+    { kind: 'rug', x0: 0.8, x1: 2.7, z0: 2.6, z1: 4.6, h: 0.012, facing: '+z' },
+    { kind: 'sofa', x0: 0.6, x1: 2.9, z0: 3.95, z1: 4.85, h: 0.82, facing: '-z' },
+    { kind: 'coffee', x0: 1.2, x1: 2.3, z0: 3.0, z1: 3.5, h: 0.4, facing: '+z' },
+    { kind: 'armchair', x0: 3.3, x1: 4.1, z0: 3.0, z1: 3.8, h: 0.8, facing: '-x' },
+    { kind: 'plant', x0: 0.15, x1: 0.55, z0: 4.35, z1: 4.75, h: 1.3, facing: '+z' },
+    { kind: 'plant', x0: 5.9, x1: 6.3, z0: 0.2, z1: 0.6, h: 1.1, facing: '+z' },
+    { kind: 'bed', x0: 8.9, x1: 9.95, z0: 0.2, z1: 2.2, h: 0.45, facing: '+z' },
+    { kind: 'desk', x0: 6.7, x1: 8.0, z0: 0.1, z1: 0.7, h: 0.75, facing: '+z' },
+    { kind: 'rug', x0: 7.1, x1: 9.5, z0: 5.2, z1: 7.3, h: 0.012, facing: '+z' },
+    { kind: 'bed', x0: 7.5, x1: 9.1, z0: 5.6, z1: 7.6, h: 0.5, facing: '-z' },
+    { kind: 'nightstand', x0: 7.0, x1: 7.45, z0: 7.15, z1: 7.6, h: 0.5, facing: '-z' },
+    { kind: 'nightstand', x0: 9.15, x1: 9.6, z0: 7.15, z1: 7.6, h: 0.5, facing: '-z' },
+    { kind: 'picture', x0: 7.9, x1: 8.7, z0: 7.57, z1: 7.6, h: 0.6, y0: 1.35, facing: '-z' },
+    { kind: 'picture', x0: 0.1, x1: 0.13, z0: 4.0, z1: 4.9, h: 0.65, y0: 1.3, facing: '+x' },
+    { kind: 'vanity', x0: 0.3, x1: 1.2, z0: 5.1, z1: 5.6, h: 0.85, facing: '+z' },
+    { kind: 'toilet', x0: 1.5, x1: 1.9, z0: 5.1, z1: 5.75, h: 0.8, facing: '+z' },
+    { kind: 'bathtub', x0: 0.1, x1: 0.85, z0: 6.0, z1: 7.55, h: 0.55, facing: '+x' },
   ],
+  // Ceiling pendants (x, z); each is also a light.
+  lamps: [[2.0, 2.3], [4.9, 1.75], [8.3, 2.0], [8.3, 6.9], [4.8, 6.3], [1.5, 6.3]],
+  // The bathroom gets tiles instead of the wooden floor.
+  tiled: { x0: 0, x1: 3.0, z0: 5.0, z1: 7.7 },
 };
+
+export const FURNITURE_KINDS = ['kitchen', 'fridge', 'dining', 'rug', 'sofa', 'coffee', 'armchair', 'plant', 'bed',
+  'desk', 'nightstand', 'picture', 'vanity', 'toilet', 'bathtub'];
 
 // Tour stops: camera and the point it looks at, at eye height. The last stop is the wardrobe.
 export const STOPS = [

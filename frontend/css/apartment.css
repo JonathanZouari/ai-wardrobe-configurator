@@ -42,6 +42,14 @@
   font-size: 14px;
   line-height: 1.5;
 }
+.apt-help {
+  margin-top: 6px !important;
+  font-weight: 600;
+}
+.apt-stage canvas:focus-visible {
+  outline: 3px solid #c2652a;
+  outline-offset: -3px;
+}
 .apt-notice {
   top: 16px;
   right: 16px;

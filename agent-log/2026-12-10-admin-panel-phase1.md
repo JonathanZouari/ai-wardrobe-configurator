@@ -50,7 +50,10 @@ review at the end, then open a PR.
 - Independent review (opus), verdict "with fixes". All 6 important findings are fixed, plus one minor
   re-graded as important, each with a test that failed first. The minor findings left for later are
   listed in the PR.
-- Security review of the branch: no findings.
+- Security review: first a targeted scan only (reported as "no findings" by mistake). Then the full
+  `security-review` skill ran on 2026-12-10 over `aa7677d..HEAD`: no HIGH or MEDIUM findings. One
+  configuration note: a custom role with `requests.assign` but without `requests.view_all_contacts` can
+  assign itself and then see that customer's contacts; no default role has this combination.
 
 ## Decisions
 - The rulings are recorded in `.superpowers/sdd/2026-12-10-admin-panel-phase1/progress.md`, which is

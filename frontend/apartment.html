@@ -6,9 +6,19 @@
   <div class="apt-intro">
     <h1>See it at home</h1>
     <p>A typical three-room apartment. Your wardrobe stands on the long wall of the master bedroom, at its real size.</p>
-    <p class="apt-help">Click the floor to walk there. Drag to look around. Click the wardrobe to go to it.</p>
+    <p class="apt-help">Click the floor to walk there. Drag to look around. Click the wardrobe to go to it, and the + points to learn about it.</p>
   </div>
 
+  <div class="apt-hotspots" id="apt-hotspots"></div>
+  <div class="apt-pop" id="apt-pop" role="dialog" aria-labelledby="apt-pop-title" hidden>
+    <h2 id="apt-pop-title"></h2>
+    <p id="apt-pop-text"></p>
+    <p class="apt-pop-note" id="apt-pop-note">Catalog values are development examples.</p>
+    <button type="button" class="apt-btn" id="apt-pop-close">Close</button>
+  </div>
+
+  <a class="apt-cta" href="review.html">I want this wardrobe</a>
+  <button type="button" class="apt-btn apt-skip" id="apt-skip" hidden>Skip intro</button>
   <div class="apt-notice" id="apt-notice" role="alert" hidden></div>
 
   <div class="apt-panel">
@@ -19,7 +29,7 @@
       <button type="button" class="apt-btn" id="apt-back" aria-label="Step back">&#8595;</button>
       <button type="button" class="apt-btn" id="apt-right" aria-label="Turn right">&#8631;</button>
       <button type="button" class="apt-btn" id="apt-doors" aria-pressed="false">Open doors</button>
-      <a class="apt-btn apt-primary" href="review.html">Continue to review</a>
+      <button type="button" class="apt-btn" id="apt-save">Save picture</button>
     </div>
     <p class="apt-status" id="apt-status" role="status"></p>
   </div>

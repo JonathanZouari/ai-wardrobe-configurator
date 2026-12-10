@@ -4,10 +4,12 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
+import { worldUV } from '../three/uv.js';
+
 const TURN = { '+z': 0, '-z': Math.PI, '+x': Math.PI / 2, '-x': -Math.PI / 2 };
 
 function add(group, geometry, material, x, y, z, shadow = true) {
-  const mesh = new THREE.Mesh(geometry, material);
+  const mesh = new THREE.Mesh(worldUV(geometry), material);
   mesh.position.set(x, y, z);
   mesh.castShadow = shadow;
   mesh.receiveShadow = true;

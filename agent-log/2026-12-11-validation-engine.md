@@ -29,3 +29,7 @@ ceiling on height changes and downloading a portable Node.
 - Carpenters must approve every value in `rules/example_v1.py` and `CEILING_ZONE_MM`.
 - Connect to the agent and to submission (submission must refuse errors).
 - `review.html`, `confirmation.html`, `ai-proposal.html` still show a static "Rules: passed".
+
+## Security review and delivery
+- `security-review` skill: no high or medium findings.
+- Pushed to the fork `tomerhal88-code` (no write access upstream) and opened a PR into `dev`.

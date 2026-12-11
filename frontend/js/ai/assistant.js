@@ -21,7 +21,7 @@ function button(label, className) {
   return node;
 }
 
-export function mountAssistant({ onApplied }) {
+export function mountAssistant({ onApplied, onBlocked }) {
   // ---------- conversation memory ----------
   let lines = [];
   let pending = { speaker: null, text: '' };
@@ -95,6 +95,7 @@ export function mountAssistant({ onApplied }) {
       try {
         onApplied(await applyDraftOperations(proposal.operations));
       } catch (error) {
+        onBlocked?.(error);
         say(`Could not apply the proposal: ${error.message}`);
         return;
       }

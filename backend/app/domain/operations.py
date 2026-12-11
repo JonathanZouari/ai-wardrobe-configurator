@@ -5,33 +5,10 @@ a batch either applies completely and yields one new revision, or raises and cha
 from dataclasses import replace
 
 from app.catalog import example_v1 as c
-from app.domain.design_factory import Item, Spec, bay_range, render, template_items
+from app.domain.design_factory import Item, Spec, bay_range, layout_of, render, template_items
+from app.domain.spec import DomainError, spec_of
+from app.domain.validation import nearest_free_height
 from app.schemas import design as schema
-
-
-class DomainError(Exception):
-    """An operation that is well-formed but not allowed for this design."""
-
-
-def spec_of(design: schema.Design) -> Spec:
-    # The draft comes back from the client, so it is untrusted: refuse one that does not add up.
-    bay_count = len(design.layout.bays)
-    low, high = bay_range(design.dimensions_mm)
-    editable = [p for p in design.components if p.type in c.COMPONENTS]
-    if not low <= bay_count <= high or any(p.compartment is None or not 0 <= p.compartment < bay_count for p in editable):
-        raise DomainError("The design is inconsistent; start a new design")
-    floor = design.layout.interior_floor_mm
-    return Spec(
-        wardrobe_type=design.wardrobe_type,
-        dimensions=design.dimensions_mm,
-        materials=dict(design.material_selections),
-        bays=len(design.layout.bays),
-        items=tuple(Item(p.id, p.type, p.compartment, p.position_mm.y - floor) for p in editable),
-        accessories=tuple(design.accessories),
-        design_id=design.design_id,
-        revision=design.revision,
-        next_number=design.next_component_number,
-    )
 
 
 def _check_bay(spec: Spec, bay: int) -> None:
@@ -48,7 +25,12 @@ def _find(spec: Spec, component_id: str) -> Item:
 
 def _add(spec: Spec, op: schema.AddComponent) -> Spec:
     _check_bay(spec, op.bay)
-    item = Item(f"{op.type}-{spec.next_number}", op.type, op.bay, op.y_mm)
+    y = op.y_mm
+    if op.nearest_free:
+        y = nearest_free_height(render(spec), op.bay, op.type, y)
+        if y is None:
+            raise DomainError(f"There is no free space for a {op.type} in bay {op.bay + 1}")
+    item = Item(f"{op.type}-{spec.next_number}", op.type, op.bay, y)
     return replace(spec, items=(*spec.items, item), next_number=spec.next_number + 1)
 
 
@@ -67,8 +49,17 @@ def _remove(spec: Spec, op: schema.RemoveComponent) -> Spec:
 def _set_dimensions(spec: Spec, op: schema.SetDimensions) -> Spec:
     low, high = bay_range(op.dimensions_mm)
     bays = max(low, min(spec.bays, high))
-    # Items in bays that no longer exist move to the last remaining bay.
-    items = tuple(replace(item, bay=min(item.bay, bays - 1)) for item in spec.items)
+    old_height = layout_of(spec.dimensions, spec.bays).interior_height_mm
+    new_height = layout_of(op.dimensions_mm, bays).interior_height_mm
+
+    def refit(item: Item) -> Item:
+        # Items near the ceiling keep their distance from it when the height changes.
+        near_ceiling = old_height - item.y_mm <= c.CEILING_ZONE_MM
+        y = max(0, item.y_mm + new_height - old_height) if near_ceiling else item.y_mm
+        # Items in bays that no longer exist move to the last remaining bay.
+        return replace(item, bay=min(item.bay, bays - 1), y_mm=y)
+
+    items = tuple(refit(item) for item in spec.items)
     return replace(spec, dimensions=op.dimensions_mm, bays=bays, items=items)
 
 

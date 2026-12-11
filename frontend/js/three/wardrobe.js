@@ -72,6 +72,16 @@ export function buildWardrobe(design, materials) {
   return { group, movers };
 }
 
+// Swaps the material of every part named by a finding; the shared materials stay untouched.
+export function markParts(group, severities, markers) {
+  group.traverse((child) => {
+    const id = child.userData.componentId;
+    if (!id) return;
+    child.userData.material ??= child.material;
+    child.material = markers[severities.get(id)] ?? child.userData.material;
+  });
+}
+
 export function disposeWardrobe(group) {
   group.traverse((child) => child.geometry?.dispose());
 }

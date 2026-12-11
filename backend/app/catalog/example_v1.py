@@ -21,6 +21,8 @@ MAX_BAY_WIDTH_MM = 1000
 SLIDING_TRACK_GAP_MM = 5
 SLIDING_OVERLAP_MM = 30
 
+# Items this close to the interior ceiling move with it when the height changes.
+CEILING_ZONE_MM = 600
 TOP_SHELF_DROP_MM = 300
 RAIL_DROP_MM = 60
 RAIL_DIAMETER_MM = 25

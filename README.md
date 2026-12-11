@@ -34,7 +34,7 @@ pytest
 Frontend unit tests (Node 22):
 
 ```bash
-node --test frontend/tests/geometry.test.mjs
+node --test frontend/tests/*.test.mjs
 ```
 
 Health check: <http://127.0.0.1:8000/api/health>. The 3D configurator page needs the backend running: it asks `POST /api/designs` for the design it renders.
@@ -44,6 +44,18 @@ Frontend: serve the folder with any static server on port 5500 (the origin the b
 ```bash
 python -m http.server 5500 --directory frontend
 ```
+
+## Validation rules
+
+Deterministic checks of whether a design can be built (`backend/app/domain/validation.py`). The
+thresholds in `backend/app/rules/example_v1.py` are **example values, not approved by the carpenters**.
+
+- `POST /api/designs/validate` with `{"design": ...}` returns the findings and `rules_version`.
+- `POST /api/designs/operations` refuses (422, with the findings) a change that introduces a new error.
+- From other backend code: `validate(design)` and `new_errors(before, after)`.
+
+Rule tests only: `cd backend && .venv/Scripts/python -m pytest tests/test_validation.py -q`.
+Not yet connected to the AI agent's proposals or to request submission.
 
 ## Design assistant (voice and text)
 

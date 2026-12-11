@@ -10,6 +10,7 @@ async function request(path, options = {}) {
   if (!response.ok || !body?.success) {
     const error = new Error(body?.error ?? `Request failed (${response.status})`);
     error.status = response.status;
+    error.data = body?.data ?? null; // a refused change carries its rule findings
     throw error;
   }
   return body.data;
@@ -37,6 +38,8 @@ export const createDesign = (wardrobeType, dimensions, materialSelections, templ
 export const getCatalog = () => apiGet('/api/catalog');
 
 export const applyOperations = (design, operations) => apiPost('/api/designs/operations', { design, operations });
+
+export const validateDesign = (design) => apiPost('/api/designs/validate', { design });
 
 export const proposeChanges = (design, conversation) => apiPost('/api/agent/proposals', { design, conversation });
 

@@ -100,6 +100,8 @@ class AddComponent(BaseModel):
     type: EditableType
     bay: int = Field(ge=0)
     y_mm: int
+    # Place at the closest height to y_mm that breaks no spacing rule (the editor's Add button).
+    nearest_free: bool = False
 
 
 class MoveComponent(BaseModel):
@@ -156,3 +158,7 @@ Operation = Annotated[
 class ApplyOperationsRequest(BaseModel):
     design: Design
     operations: list[Operation] = Field(min_length=1, max_length=50)
+
+
+class ValidateRequest(BaseModel):
+    design: Design

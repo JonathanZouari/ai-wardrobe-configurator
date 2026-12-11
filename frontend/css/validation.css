@@ -1,0 +1,11 @@
+/* Rule findings panel and the markers on offending components. */
+.rules-panel { display: flex; flex-direction: column; gap: 6px; max-height: 14rem; overflow-y: auto; font-size: 12px; flex-shrink: 0; }
+.rules-panel[hidden] { display: none; }
+.rules-title { font-weight: 600; }
+.rules-blocked { color: #b3261e; }
+.rules-list { display: flex; flex-direction: column; gap: 4px; text-align: right; }
+.rules-item { padding: 6px 10px; border-radius: 6px; border-inline-start: 4px solid; }
+.rules-item[data-severity='error'] { border-color: #b3261e; background: rgba(179, 38, 30, 0.09); }
+.rules-item[data-severity='warning'] { border-color: #b26a00; background: rgba(178, 106, 0, 0.11); }
+#bay-canvas [data-severity='error'] { outline: 3px solid #b3261e; outline-offset: 1px; }
+#bay-canvas [data-severity='warning'] { outline: 3px dashed #b26a00; outline-offset: 1px; }

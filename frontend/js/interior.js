@@ -4,6 +4,7 @@
 import { mountAssistant } from './ai/assistant.js';
 import { getCatalog } from './api/client.js';
 import { applyDraftOperations, ensureDraft } from './state/draft.js';
+import { mountFindings } from './validation.js';
 
 const ICONS = { shelf: 'table_rows', rail: 'checkroom', drawer: 'inbox' };
 const HINTS = { shelf: 'Adjustable position', rail: 'For hanging clothes', drawer: 'Pull-out storage' };
@@ -30,6 +31,14 @@ let design = null;
 let catalog = null;
 let selectedId = null;
 let selectedBay = 0;
+let severities = new Map();
+const rules = mountFindings({
+  panel: $('findings'),
+  onChange: (next) => {
+    severities = next;
+    if (design && catalog) renderCanvas();
+  },
+});
 
 const step = () => ($('snap').checked ? GRID_STEP_MM : FINE_STEP_MM);
 const snap = (value) => Math.round(value / step()) * step();
@@ -45,13 +54,18 @@ async function run(operations, selectNew = false) {
     if (selectNew) selectedId = items().find((item) => !before.has(item.id))?.id ?? selectedId;
     if (!items().some((item) => item.id === selectedId)) selectedId = null;
     selectedBay = Math.min(selectedBay, design.layout.bays.length - 1);
+    rules.check(design);
   } catch (error) {
     $('editor-status').textContent = error.message;
+    rules.block(error);
   }
   render();
 }
 
-const add = (type, bay, y) => run([{ op: 'add_component', type, bay, y_mm: Math.max(0, snap(y)) }], true);
+// nearestFree: the buttons let the backend find room; a drop stays where it was dropped or is refused.
+const add = (type, bay, y, nearestFree = false) => run([
+  { op: 'add_component', type, bay, y_mm: Math.max(0, snap(y)), nearest_free: nearestFree },
+], true);
 const move = (id, change) => run([{ op: 'move_component', id, ...change }]);
 
 // ---------- catalog ----------
@@ -70,7 +84,7 @@ function renderCatalog(filter = '') {
     const button = el('button', 'px-2.5 py-1.5 text-xs font-label bg-surface-container hover:bg-surface-container-high text-on-surface rounded', 'Add');
     button.type = 'button';
     button.setAttribute('aria-label', `Add ${entry.label} to bay ${selectedBay + 1}`);
-    button.addEventListener('click', () => add(type, selectedBay, type === 'drawer' ? 0 : design.layout.interior_height_mm / 2));
+    button.addEventListener('click', () => add(type, selectedBay, type === 'drawer' ? 0 : design.layout.interior_height_mm / 2, true));
     card.append(icon, text, button);
     return card;
   }));
@@ -89,6 +103,7 @@ function itemButton(item) {
   const button = el('button', `absolute left-1 right-1 min-h-[8px] flex items-center px-2 cursor-grab ${ITEM_LOOK[item.type]} ${selected ? 'ring-2 ring-primary' : ''}`);
   button.type = 'button';
   button.draggable = true;
+  if (severities.has(item.id)) button.dataset.severity = severities.get(item.id);
   button.style.bottom = `${(heightAboveFloor(item) / interior) * 100}%`;
   button.style.height = `${(item.size_mm.y / interior) * 100}%`;
   button.setAttribute('aria-label', `${labelOf(item.type)}, bay ${item.compartment + 1}, ${heightAboveFloor(item)} mm from base`);
@@ -186,7 +201,7 @@ function renderProperties() {
   const actions = el('div', 'grid grid-cols-2 gap-2 pt-1');
   const duplicate = el('button', 'px-2.5 py-1.5 text-xs font-label bg-surface-container hover:bg-surface-container-high text-on-surface rounded', 'Duplicate');
   duplicate.type = 'button';
-  duplicate.addEventListener('click', () => add(item.type, item.compartment, Math.min(max, heightAboveFloor(item) + item.size_mm.y + GRID_STEP_MM)));
+  duplicate.addEventListener('click', () => add(item.type, item.compartment, Math.min(max, heightAboveFloor(item) + item.size_mm.y + GRID_STEP_MM), true));
   const remove = el('button', 'px-2.5 py-1.5 text-xs font-label bg-surface-container hover:bg-error-container hover:text-error text-on-surface rounded', 'Remove');
   remove.type = 'button';
   remove.addEventListener('click', () => run([{ op: 'remove_component', id: item.id }]));
@@ -216,6 +231,10 @@ Promise.all([getCatalog(), ensureDraft()])
     $('editor-status').textContent = '';
     renderCatalog();
     render();
-    mountAssistant({ onApplied: (next) => { design = next; selectedId = null; render(); } });
+    rules.check(design);
+    mountAssistant({
+      onApplied: (next) => { design = next; selectedId = null; render(); rules.check(design); },
+      onBlocked: rules.block,
+    });
   })
   .catch((error) => { $('editor-status').textContent = `Could not load the editor: ${error.message}`; });

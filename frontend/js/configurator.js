@@ -6,7 +6,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 import { mountAssistant } from './ai/assistant.js';
 import { applyDraftOperations, ensureDraft } from './state/draft.js';
-import { buildWardrobe, disposeWardrobe } from './three/wardrobe.js';
+import { buildWardrobe, disposeWardrobe, markParts } from './three/wardrobe.js';
+import { mountFindings } from './validation.js';
 
 // Example limits, mirrored from the backend catalog only to clamp the inputs before a request.
 const LIMITS = { width: [1200, 3600], height: [1800, 2800], depth: [450, 750] };
@@ -76,12 +77,23 @@ const PALETTE = {
   handle: standard(0xce9e58, 0.32, 0.82),
   metal: standard(0xb8b2aa, 0.35, 0.4),
 };
+const MARKERS = { error: standard(0xb3261e, 0.5, 0.05), warning: standard(0xd98c1f, 0.5, 0.05) };
 
 // ---------- status message ----------
 const status = document.createElement('p');
 status.className = 'absolute inset-x-0 top-1/2 text-center text-sm text-on-surface-variant pointer-events-none';
 status.setAttribute('role', 'status');
 container.appendChild(status);
+
+// ---------- rule findings ----------
+let severities = new Map();
+const rules = mountFindings({
+  panel: $('findings'),
+  onChange: (next) => {
+    severities = next;
+    if (wardrobe) markParts(wardrobe.group, severities, MARKERS);
+  },
+});
 
 // ---------- design -> scene ----------
 function renderDesign() {
@@ -104,6 +116,7 @@ function renderDesign() {
     mover.apply(openness.get(mover.id).current);
     if (mover.type === 'door') mover.object.visible = !view.doorsHidden;
   });
+  markParts(wardrobe.group, severities, MARKERS);
   scene.add(wardrobe.group);
   controls.target.set(0, design.dimensions_mm.height / 2000, 0);
   updateLabels();
@@ -117,6 +130,7 @@ function showDesign(next) {
   showType();
   showMaterials();
   renderDesign();
+  rules.check(design);
 }
 
 // Queue an edit; rapid edits of the same kind collapse into the latest one.
@@ -130,6 +144,7 @@ function commit(key, operation) {
       showDesign(await applyDraftOperations(operations));
     } catch (error) {
       if (design) showDesign(design); // put the controls back on the last valid design
+      rules.block(error);
       status.textContent = `Could not update the design: ${error.message}`;
     }
   }, REQUEST_DELAY_MS);
@@ -299,5 +314,5 @@ function frame() {
 resize();
 showDoorState();
 status.textContent = 'Loading design…';
-ensureDraft().then(showDesign).then(() => mountAssistant({ onApplied: showDesign })).catch((error) => { status.textContent = `Could not load the design: ${error.message}`; });
+ensureDraft().then(showDesign).then(() => mountAssistant({ onApplied: showDesign, onBlocked: rules.block })).catch((error) => { status.textContent = `Could not load the design: ${error.message}`; });
 frame();

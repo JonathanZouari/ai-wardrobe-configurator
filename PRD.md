@@ -2,7 +2,7 @@
 ## AI-Powered Wardrobe Configurator for a Carpentry Business
 
 **Status:** Product scope approved; implementation details pending where indicated  
-**Version:** 1.0  
+**Version:** 1.1 (admin panel added, 2026-12-12)  
 **Release:** Full, phased MVP  
 **Audience:** Product owner, carpentry specialists, software developers, AI coding agents (Claude Code / Cursor)
 
@@ -35,26 +35,28 @@ The product is a design-to-quotation platform, not an automated manufacturing or
 | 06 | D | Advanced AI design agent with alternatives, explicit approval and undo. |
 | 07 | D | Deterministic professional rule engine with AI explanations and proposed corrections. |
 | 08 | A | Manual entry of width, height and depth. |
-| 09 | A | Fixed, code-defined catalog; no catalog administration interface. |
+| 09 | A → revised | Originally a fixed, code-defined catalog. Revised 2026-12-12: full catalog editing from the admin panel, built as the last admin phase (FR-09, phase 5). Until then the catalog stays in code. |
 | 10 | A | No customer registration; contact details collected upon submission. |
 | 11 | C | Technical design package, editable model, images, BOM, component dimensions, validation results and PDF. |
 | 12 | C | Authenticated staff dashboard, request management, editing, versioning, AI, notes and manual quotations. |
 | 13 | A | Python, FastAPI, HTML, CSS, JavaScript, Three.js, Supabase and Railway. |
 | 14 | C | Separate frontend/backend; Git dev/main; Railway development/production; separate data and secrets. |
 | 15 | C | Full MVP delivered in ordered implementation phases. |
+| 16 | Added | Admin role and admin panel inside the staff area (FR-09). Approved by the product owner on 2026-12-12; spec in `docs/admin-panel-spec-qa.md`. |
 
 ### 1.3 Scope exclusions
 
-The following are not part of the approved MVP: customer accounts or customer portals; automatic price calculation; checkout, payment, order fulfillment, production scheduling or installation tracking; full CRM, stock, supplier or procurement management; dynamic catalog administration; room scanning, LiDAR, photo analysis, AR, photorealistic room rendering or dedicated 2D CAD views; corner wardrobes, walk-in closets, kitchens and other carpentry products; automated CNC export or manufacturing approval. Technical dimensions and documentation remain required even though a dedicated 2D CAD viewer is excluded.
+The following are not part of the approved MVP: customer accounts or customer portals; automatic price calculation; checkout, payment, order fulfillment, production scheduling or installation tracking; full CRM, stock, supplier or procurement management; dynamic catalog administration (until admin phase 5, see FR-09); room scanning, LiDAR, photo analysis, AR, photorealistic room rendering or dedicated 2D CAD views; corner wardrobes, walk-in closets, kitchens and other carpentry products; automated CNC export or manufacturing approval. Technical dimensions and documentation remain required even though a dedicated 2D CAD viewer is excluded.
 
 ## 2. Users and permissions
 
 | Actor | Permitted actions |
 |---|---|
 | Anonymous customer | Start a design, customize it, use AI, approve or reject proposed changes, undo changes, preview 3D, submit contact details and a quotation request. |
+| Staff administrator | Everything staff can do, plus the admin panel (FR-09): manage staff accounts, close/reopen/mark requests as spam, delete customer data on request, export, metrics, settings and the audit log. |
 | Authenticated carpentry staff | Access requests and contact details; inspect and edit designs; manage versions, internal notes and request status; use AI; download technical documents; manually create and send quotations. |
 
-A separate administrative role hierarchy is not approved. Staff authorization must be enforced server-side. Anonymous customers must not be able to enumerate or retrieve other customers' submitted requests. Persistent cross-device customer drafts are not required; temporary draft/session handling is a recommended implementation detail.
+One admin level is approved (decision 16): an `is_admin` flag on a staff profile, not a role hierarchy. Staff and admin authorization must be enforced server-side and in database RLS policies. Anonymous customers must not be able to enumerate or retrieve other customers' submitted requests. Persistent cross-device customer drafts are not required; temporary draft/session handling is a recommended implementation detail.
 
 ## 3. Core user journeys
 
@@ -126,7 +128,7 @@ All requirements in this section implement the approved scope unless explicitly 
 - Store supported material, component, finish, template and accessory definitions in version-controlled application code or configuration files.
 - Include technical attributes and compatibility metadata required by the rule engine.
 - Use the same catalog for manual editing, AI tools, validation, rendering and BOM generation.
-- Catalog changes require a developer update and deployment; no staff-facing catalog editor is included.
+- Catalog changes require a developer update and deployment until admin phase 5 (FR-09) adds a catalog editor. That phase must move the catalog to the database with versioning, so historical designs stay interpretable.
 - Preserve or reference catalog versions so that historical submitted designs remain interpretable.
 
 ### FR-05 — Deterministic validation engine
@@ -174,6 +176,36 @@ All requirements in this section implement the approved scope unless explicitly 
 - Allow internal professional notes and status updates.
 - Allow manual quotation entry and delivery to customers.
 - Provide download access to associated PDF and technical artifacts.
+
+### FR-09 — Admin panel
+
+Approved 2026-12-12 (decision 16). Full question-by-question spec: `docs/admin-panel-spec-qa.md`.
+
+- **Access:** staff profiles get an `is_admin` flag. Only admins see the link to `staff/admin` and can open it. Same sign-in as staff. The first admin is set manually once; afterwards admins grant and revoke admin rights.
+- **Staff management:** add, deactivate, reactivate, rename, grant or revoke admin. No account deletion. The last active admin, and the acting admin themself, cannot be deactivated or demoted. The list shows display name, email, admin or not, active, last sign-in.
+- **Temporary password:** the admin sets it when creating a staff member. Until the staff member changes it, the admin can view it in the panel; it is stored encrypted in a separate admin-only table, never in plain text, and every view is written to the audit log without the password. Once changed, the copy is deleted permanently and the admin sees only "has a personal password". It does not expire.
+- **First sign-in:** the staff member must change the temporary password and set up two-step verification before seeing any request.
+- **Requests (admin only):** close, reopen, mark as spam. No assignment of requests to staff in this scope.
+- **Deletion on customer request:** personal details, design, files and AI conversations are deleted. A non-identifying tombstone remains: request number, date, "deleted at customer request" and issued quotation numbers. The audit log records "request X deleted by Y" without customer details.
+- **Retention:** personal details (name, telephone, email) of a closed request are deleted 60 days after it was closed. Open requests are never deleted.
+- **Export:** CSV of the filtered request list, without designs.
+- **Home screen:** new unhandled requests, requests by status, quotations sent, AI proposal acceptance rate, and the 10 latest requests.
+- **AI monitoring:** requests per day, rate-limited, provider failures, acceptance rate, estimated cost, and conversation content. Conversation content is kept without a time limit for learning and service improvement; a notice next to the assistant window tells the customer the conversation is saved and used to improve the service.
+- **Metrics period:** last 30 days by default, with 7, 30 or 90; refreshed on page load and with a Refresh button.
+- **Settings:** AI assistant on/off only (model, rate limit and key stay in `.env`); business details (name, telephone, email, address) shown on quotations and the customer confirmation; quotations in ILS with VAT set in the panel and yearly running numbers (e.g. 2027-0001); request statuses; full catalog editing (phase 5).
+- **Statuses:** `new`, `under_review`, `quoted` and `closed` are system statuses: admins can rename them but not delete them. Admins can add intermediate statuses of their own, each mapped to a system status so metrics and rules keep working.
+- **Security:** every admin action is written to an append-only audit log (who, what, when, on what), readable in the panel and never deletable. Two-step verification is mandatory for all staff. Admins are signed out after 30 minutes without activity; other staff follow the Supabase default.
+- **Interface:** Hebrew and English with a toggle, in the admin panel only for now; fully responsive.
+
+Admin phases:
+
+| Phase | Scope |
+|---|---|
+| 1 | `is_admin` flag with server and RLS checks; `staff/admin` area; staff screen; temporary password and mandatory password change + two-step verification; 30-minute admin sign-out; audit log; two languages and mobile layout. |
+| 2 | Home screen and metrics, AI monitoring, CSV export. |
+| 3 | Admin request actions, deletion on customer request, 60-day retention. |
+| 4 | Settings: AI on/off, business details, VAT and numbering, statuses. |
+| 5 | Catalog editing. |
 
 ## 5. Parametric design engine
 
@@ -320,7 +352,7 @@ The following is a recommended logical schema to implement the approved workflow
 
 | Entity | Key fields / responsibilities |
 |---|---|
-| `staff_profiles` | ID, authentication subject, active state, display name. |
+| `staff_profiles` | ID, authentication subject, active state, display name, `is_admin`, password-changed flag, last sign-in. |
 | `designs` | ID, creation time, current version reference; anonymous-session ownership where needed. |
 | `design_versions` | ID, design ID, revision, structured design JSON, schema/catalog/rule version, author context, timestamp. |
 | `quotation_requests` | ID, original design version ID, name, telephone, email, customer notes, status, timestamps. |
@@ -329,10 +361,15 @@ The following is a recommended logical schema to implement the approved workflow
 | `staff_notes` | ID, request ID, staff ID, note, timestamp. |
 | `quotations` | ID, request ID, design version ID, manually entered price and commercial details, status, delivery metadata. |
 | `ai_proposals` | ID, design/session reference, base revision, candidate or operations, approval state, timestamps; persistence policy to be confirmed. |
+| `ai_conversations` | ID, design/session or request reference, messages, timestamps. Kept without a time limit (FR-09); deleted with the request on customer request. |
+| `staff_temp_credentials` | Staff ID, encrypted temporary password, created by, timestamp. Admin-only (RLS); row deleted when the password is changed. |
+| `admin_audit_log` | ID, actor staff ID, action, target, details without personal data, timestamp. Append-only. |
+| `request_statuses` | Code, display name (he/en), mapped system status, system flag, order. |
+| `app_settings` | AI on/off, business details, VAT rate, quotation numbering. |
 
-Relationships: one design has many versions; each request references the immutable submitted version; validation records and artifacts refer to exact versions; a request may have multiple notes and quotations. Keep the catalog in code, not in an editable database catalog. Use database constraints and transactions to maintain consistency. A quotation must reference the version on which its price is based.
+Relationships: one design has many versions; each request references the immutable submitted version; validation records and artifacts refer to exact versions; a request may have multiple notes and quotations. Keep the catalog in code until admin phase 5 (FR-09) moves it to a versioned database catalog. Use database constraints and transactions to maintain consistency. A quotation must reference the version on which its price is based.
 
-Recommended statuses for discussion: `new`, `under_review`, `quoted`, `closed`; exact workflow and transitions are not yet approved.
+System statuses: `new`, `under_review`, `quoted`, `closed`. Admins may rename them and add intermediate statuses mapped to one of them (FR-09). Exact transitions are not yet approved.
 
 ## 9. Proposed REST API
 
@@ -419,6 +456,7 @@ Implement changes on development branches or `dev`, test in Railway Development,
 | 6. Requests and documentation | Contact form, immutable submissions, images, BOM and PDF | A submitted request can be reconstructed and its documents match the exact version. |
 | 7. Staff dashboard | Authentication, request detail, editing, versions, notes, manual quotations | Staff complete a design-to-quotation workflow with authorized access. |
 | 8. Quality and production | End-to-end testing, security checks, operational readiness and release | Acceptance criteria met; outstanding manufacturing/delivery decisions resolved. |
+| 9. Admin panel | FR-09 admin phases 1–5 | Admin actions authorized server-side and by RLS, and recorded in the audit log. |
 
 The full scope is required for the approved MVP release. Phases are implementation milestones, not permission to omit later requirements. AI integration must follow establishment of the canonical model and validation engine.
 
@@ -456,7 +494,7 @@ Measure design completion rate, quotation submission conversion, average time to
 | Anonymous sessions | Confirm draft persistence, expiration, recovery and abuse controls; no customer account is in scope. |
 | Quotation delivery | Choose delivery channel/provider, commercial fields, currency/tax handling and delivery status semantics. |
 | Branding and language | Confirm UI and PDF languages, RTL support if needed, branding and contact copy. |
-| Data governance | Confirm retention, consent/privacy notices, deletion process and staff access policy. |
+| Data governance | Partly decided in FR-09: 60-day retention of personal details after closing, deletion on request with a tombstone, AI conversations kept without limit with a customer notice. Still open: legal review of the privacy notice. |
 | 3D complexity | Validate interaction performance and geometry against representative wardrobes; avoid expanding into room modeling or CAD features. |
 | Deployment access | Actual GitHub, Railway, Supabase and AI-provider accounts/credentials are required to deploy. |
 

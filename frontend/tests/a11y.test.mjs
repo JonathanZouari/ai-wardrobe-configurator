@@ -24,3 +24,10 @@ test('parseSettings keeps only known keys with strict types', () => {
   assert.equal(s.links, false);
   assert.equal('evil' in s, false);
 });
+
+test('parseSettings never returns both contrast schemes on', () => {
+  const s = parseSettings(JSON.stringify({ contrast: true, light: true }));
+  assert.equal(s.contrast, true);
+  assert.equal(s.light, false);
+  assert.equal(parseSettings(JSON.stringify({ light: true })).light, true);
+});

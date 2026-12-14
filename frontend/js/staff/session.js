@@ -37,6 +37,10 @@ export async function staffFetch(path) {
 const onSignInPage = window.location.pathname.endsWith('/sign-in.html');
 if (!onSignInPage && !loadStaffSession()) toSignIn();
 
+// The signed-in person's name in the page header (textContent: the name comes from the database).
+const signedIn = loadStaffSession();
+if (signedIn?.name) document.querySelectorAll('[data-staff-name]').forEach((el) => { el.textContent = signedIn.name; });
+
 document.querySelectorAll('a[href="sign-in.html"]').forEach((link) => {
   link.addEventListener('click', async (event) => {
     event.preventDefault();

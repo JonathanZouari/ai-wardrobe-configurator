@@ -80,9 +80,17 @@ submission reports that saving is not available.
 ### Staff sign-in
 
 Staff sign in with email and password through Supabase Auth; customers never sign in. Public sign-up
-is disabled (`supabase/config.toml`, pushed with `supabase config push`), so staff accounts are created
-by an administrator in the dashboard (Authentication > Add user) and then given a row in
-`public.staff_profiles`. The backend needs the project URL and publishable key in `backend/.env`:
+is disabled (`supabase/config.toml`, pushed with `supabase config push --remote=<ref>`), so an
+administrator creates each staff account from `backend/` with one command. It makes a confirmed Supabase Auth
+user and its `public.staff_profiles` row, and prints a temporary password once:
+
+```bash
+# The secret key goes in the environment for this command only; never put it in .env or Git.
+export SUPABASE_SECRET_KEY=$(supabase projects api-keys --project-ref <ref> --reveal -o json | ...)  # the "secret" key
+.venv/Scripts/python -m app.staff_admin --email person@example.com --name "Display Name"
+```
+
+The backend needs the project URL and publishable key in `backend/.env`:
 
 ```
 SUPABASE_URL=https://<ref>.supabase.co

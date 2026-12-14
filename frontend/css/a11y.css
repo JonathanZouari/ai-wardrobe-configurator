@@ -185,6 +185,30 @@ html.a11y-contrast body a:not(#a11y-root *) * {
   color: #ffeb3b !important;
 }
 
+/* Light contrast: the white counterpart of the dark mode above (the menu keeps them exclusive). */
+html.a11y-light body *:not(#a11y-root):not(#a11y-root *):not(img):not(canvas):not(svg *) {
+  background-color: #fff !important;
+  background-image: none !important;
+  color: #000 !important;
+  border-color: #000 !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+html.a11y-light body {
+  background: #fff !important;
+}
+html.a11y-light body a:not(#a11y-root *),
+html.a11y-light body a:not(#a11y-root *) * {
+  color: #0000cc !important;
+}
+
+/* Click-through overlay layers over the 3D view and images stay see-through in both schemes.
+   The two :not(#a11y-root…) give this rule more ID weight than the colour resets above. */
+html.a11y-contrast body .pointer-events-none:not(#a11y-root):not(#a11y-root *),
+html.a11y-light body .pointer-events-none:not(#a11y-root):not(#a11y-root *) {
+  background-color: transparent !important;
+}
+
 html.a11y-links a:not(#a11y-root *) {
   text-decoration: underline !important;
   text-underline-offset: 3px;
